@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>🐿️＆🐬 ふたりのやりたいこと＆共有カレンダー</title>
+  <link rel="manifest" href="/m-r-share/manifest.json" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="apple-touch-icon" href="/m-r-share/icon-192.png" />
   <style>
     :root {
       --mint-50: #f0fdf9;
@@ -3001,6 +3006,13 @@
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/m-r-share/sw.js');
+      });
+    }
   </script>
 </body>
 </html>
