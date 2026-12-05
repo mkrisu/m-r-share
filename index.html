@@ -1,0 +1,3006 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🐿️＆🐬 ふたりのやりたいこと＆共有カレンダー</title>
+  <style>
+    :root {
+      --mint-50: #f0fdf9;
+      --mint-100: #ccfbf1;
+      --mint-200: #99f6e4;
+      --mint-400: #2dd4bf;
+      --mint-500: #14b8a6;
+      --mint-600: #0d9488;
+      --mint-700: #0f766e;
+      --bg: #f3fbf8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #d1fae5;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      line-height: 1.5;
+    }
+
+    body.modal-open {
+      position: fixed;
+      left: 0;
+      right: 0;
+      width: 100%;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .app-wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 12px 14px 92px;
+    }
+
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: linear-gradient(160deg, #e6fffa 0%, #f0fdf9 55%, #ffffff 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .login-screen.hidden {
+      display: none;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: #fff;
+      border: 2px solid var(--mint-200);
+      border-radius: 24px;
+      padding: 28px 22px;
+      box-shadow: 0 12px 32px rgba(13, 148, 136, 0.12);
+      text-align: center;
+    }
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 20px 0 16px;
+    }
+    .profile-btn {
+      background: var(--mint-50);
+      border: 2px solid var(--mint-200);
+      border-radius: 20px;
+      padding: 20px 12px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .profile-btn:hover, .profile-btn:active {
+      background: var(--mint-100);
+      border-color: var(--mint-500);
+      transform: translateY(-2px);
+    }
+    .profile-emoji {
+      font-size: 2.8rem;
+      line-height: 1;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--mint-600), var(--mint-500));
+      color: #fff;
+      border-radius: 20px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .header-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .header-sub {
+      font-size: 0.75rem;
+      opacity: 0.92;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      border-radius: 12px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* カウントダウンバナー */
+    .countdown-bar {
+      display: none;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 12px;
+      padding-bottom: 2px;
+    }
+    .countdown-bar.show {
+      display: flex;
+    }
+    .countdown-pill {
+      flex: 1;
+      min-width: 170px;
+      background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+      border: 1.5px solid #fda4af;
+      border-radius: 15px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(244, 63, 94, 0.08);
+    }
+    .countdown-pill.today-event {
+      background: linear-gradient(135deg, #fefce8, #fef08a);
+      border-color: #facc15;
+    }
+    .cd-days {
+      background: #e11d48;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .countdown-pill.today-event .cd-days {
+      background: #d97706;
+    }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #fff;
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      position: sticky;
+      top: 8px;
+      z-index: 50;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    }
+    .nav-tab {
+      border: none;
+      background: transparent;
+      padding: 9px 6px;
+      border-radius: 11px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav-tab.active {
+      background: var(--mint-500);
+      color: #fff;
+    }
+
+    .view-section {
+      display: none;
+    }
+    .view-section.active {
+      display: block;
+    }
+
+    .pinned-card {
+      background: linear-gradient(135deg, #fefce8, #fef9c3);
+      border: 2px solid #fde047;
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .pinned-card.show {
+      display: block;
+    }
+    .action-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-primary {
+      background: var(--mint-600);
+      color: #fff;
+    }
+    .btn-roulette {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #fff;
+      flex: 1;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+    }
+    .btn-secondary {
+      background: var(--mint-100);
+      color: var(--mint-700);
+    }
+    .btn-ghost {
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 9px;
+    }
+    .btn-xs {
+      padding: 4px 7px;
+      font-size: 0.72rem;
+      border-radius: 7px;
+    }
+
+    /* スポットURLリンクボタン */
+    .spot-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-decoration: none;
+      margin-bottom: 8px;
+    }
+    .spot-link-btn:active {
+      background: #dbeafe;
+    }
+
+    /* ふたりの行きたい度（リアクション投票） */
+    .reaction-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 6px 0 8px;
+      flex-wrap: wrap;
+    }
+    .vote-btn {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .vote-btn.voted {
+      background: #fff1f2;
+      border-color: #fda4af;
+      color: #e11d48;
+    }
+    .partner-vote-badge {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .partner-vote-badge.voted {
+      background: #fef2f2;
+      color: #e11d48;
+      border: 1px solid #fecdd3;
+    }
+    .match-heart-badge {
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f43f5e, #fb7185);
+      color: #fff;
+    }
+
+    .filter-panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+    .chip-row:last-child {
+      margin-bottom: 0;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--mint-50);
+      color: var(--mint-700);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--mint-600);
+      color: #fff;
+      border-color: var(--mint-600);
+    }
+
+    .wish-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 10px rgba(13, 148, 136, 0.05);
+    }
+    .wish-card.both-loved {
+      border: 1.5px solid #fda4af;
+      background: linear-gradient(to bottom, #ffffff, #fffafb);
+    }
+    .wish-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .wish-title {
+      font-size: 1rem;
+      font-weight: 800;
+      margin: 0;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 8px 0;
+    }
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: var(--mint-50);
+      color: var(--mint-700);
+      border: 1px solid var(--mint-200);
+    }
+    .tag-season {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+    .tag-scheduled {
+      background: #fef3c7;
+      color: #b45309;
+      border-color: #fde68a;
+      cursor: pointer;
+    }
+    .wish-memo {
+      font-size: 0.84rem;
+      color: #475569;
+      margin: 6px 0 10px;
+      white-space: pre-wrap;
+    }
+    .wish-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-top: 1px solid #f1f5f9;
+      padding-top: 10px;
+    }
+
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      background: #fff;
+      padding: 8px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+    .cal-dow {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+    .cal-cell {
+      min-height: 70px;
+      border: 1px solid #f1f5f9;
+      border-radius: 10px;
+      padding: 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background: #fff;
+    }
+    .cal-cell.other-month {
+      background: #f8fafc;
+      opacity: 0.55;
+    }
+    .cal-cell.today {
+      border: 2px solid var(--mint-500);
+      background: var(--mint-50);
+    }
+    .cal-cell.selected-day {
+      outline: 2px solid var(--mint-700);
+      background: #f0fdf9;
+    }
+    .cal-day-num {
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+    .cal-event-pill {
+      font-size: 0.63rem;
+      font-weight: 700;
+      padding: 2px 4px;
+      border-radius: 5px;
+      color: #1e293b;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.25;
+    }
+
+    /* 予定時間・日程モード選択UI */
+    .schedule-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .mode-pill {
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #475569;
+      border-radius: 10px;
+      padding: 7px 4px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-pill.active {
+      background: var(--mint-600);
+      color: #fff;
+      border-color: var(--mint-600);
+      box-shadow: 0 2px 6px rgba(13, 148, 136, 0.2);
+    }
+    .schedule-subbox {
+      background: var(--mint-50);
+      border: 1px solid var(--mint-200);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .time-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.73rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .time-badge.allday {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .time-badge.multiday {
+      background: #fef3c7;
+      color: #b45309;
+    }
+    .time-badge.notime {
+      background: #f8fafc;
+      color: #64748b;
+      border: 1px dashed #cbd5e1;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .stat-num {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--mint-600);
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.58);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      overscroll-behavior: contain;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 600px;
+      max-height: 88vh;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 20px 18px 28px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin: 0;
+    }
+    .close-x {
+      background: #f1f5f9;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .field {
+      margin-bottom: 13px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 800;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+    input[type="text"], input[type="url"], input[type="date"], input[type="time"], input[type="month"], input[type="password"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    input[type="color"] {
+      width: 42px;
+      height: 36px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 2px;
+      background: #fff;
+      cursor: pointer;
+    }
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    .tag-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag-opt {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tag-opt.selected {
+      background: var(--mint-100);
+      border-color: var(--mint-600);
+      color: var(--mint-700);
+    }
+
+    .rule-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 9px 10px;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .rule-item.disabled {
+      opacity: 0.5;
+    }
+    .rule-builder {
+      background: var(--mint-50);
+      border: 1px solid var(--mint-200);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .dow-checks {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .dow-pill {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dow-pill.active {
+      background: var(--mint-600);
+      color: #fff;
+      border-color: var(--mint-600);
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: 270px;
+      height: 270px;
+      margin: 12px auto;
+    }
+    .wheel-pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 13px solid transparent;
+      border-right: 13px solid transparent;
+      border-top: 24px solid #ef4444;
+      z-index: 10;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.25));
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      background: #fff;
+      border-radius: 18px;
+      border: 1px dashed var(--mint-400);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  
+    /* 選択式ルーレット（リスト選択＋その場追加） */
+    .r-instant-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .r-instant-row input {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+    }
+    .r-preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+      justify-content: flex-start;
+    }
+    .r-preset-chip {
+      border: 1px solid var(--border);
+      background: var(--mint-50);
+      color: var(--mint-700);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .r-preset-chip.selected {
+      background: #fff1f2;
+      border-color: #fda4af;
+      color: #e11d48;
+    }
+    .r-list-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+    .r-check-list {
+      max-height: 155px;
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 4px 8px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+      text-align: left;
+    }
+    .r-check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 2px;
+      border-bottom: 1px solid #eef2f6;
+      font-size: 0.8rem;
+    }
+    .r-check-row:last-child {
+      border-bottom: none;
+    }
+    .r-check-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+      cursor: pointer;
+      min-width: 0;
+    }
+    .r-check-label input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--mint-600);
+      flex-shrink: 0;
+    }
+    .r-check-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+    .r-origin-tag {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+      flex-shrink: 0;
+    }
+    .r-origin-tag.instant {
+      background: #ffe4e6;
+      color: #e11d48;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div style="font-size: 2rem;">🌿✨</div>
+      <h1 style="font-size: 1.2rem; margin: 6px 0 4px; color: var(--mint-700);">ふたりの共有ノート</h1>
+      <p style="font-size: 0.82rem; color: var(--muted); margin: 0;">どちらのアカウントで入りますか？</p>
+
+      <div class="profile-grid">
+        <button type="button" class="profile-btn" onclick="selectLoginUser('mikio')">
+          <span class="profile-emoji">🐿️</span>
+          <span style="font-size: 0.8rem; font-weight: 700; color: var(--mint-700);">タップして入室</span>
+        </button>
+        <button type="button" class="profile-btn" onclick="selectLoginUser('ruka')">
+          <span class="profile-emoji">🐬</span>
+          <span style="font-size: 0.8rem; font-weight: 700; color: var(--mint-700);">タップして入室</span>
+        </button>
+      </div>
+
+      <div id="pinInputArea" style="display: none; margin-bottom: 14px;">
+        <p id="pinPromptLabel" style="font-size: 0.82rem; font-weight: 700; margin: 0 0 6px;"></p>
+        <input type="password" id="loginPinInput" maxlength="4" inputmode="numeric" placeholder="4桁パスコード" style="text-align:center; letter-spacing: 0.4em; font-size: 1.1rem;" />
+        <button type="button" class="btn btn-primary" style="width: 100%; margin-top: 8px;" onclick="verifyPinAndLogin()">ロック解除して入る</button>
+      </div>
+
+      <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); cursor: pointer;">
+        <input type="checkbox" id="autoLoginCheck" checked />
+        次回から自動でログインする
+      </label>
+    </div>
+  </div>
+
+  <div class="app-wrap">
+    <header>
+      <div>
+        <h1 class="header-title">🌿 ふたりのやりたいこと＆予定</h1>
+        <div class="header-sub">
+          <span id="currentUserIcon">🐿️</span>
+          <span>・</span>
+          <span id="syncBadge">⚪ ローカル保存</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-btn" onclick="openSettingsModal()" title="設定・同期">⚙️</button>
+        <button type="button" class="icon-btn" onclick="logoutUser()" title="アカウント切替">🔄</button>
+      </div>
+    </header>
+
+    <!-- カウントダウン表示エリア -->
+    <div id="countdownBar" class="countdown-bar"></div>
+
+    <nav class="nav-tabs">
+      <button type="button" class="nav-tab active" data-view="view-wishes" onclick="switchView('view-wishes')">✨ やりたいこと</button>
+      <button type="button" class="nav-tab" data-view="view-calendar" onclick="switchView('view-calendar')">📅 カレンダー</button>
+      <button type="button" class="nav-tab" data-view="view-album" onclick="switchView('view-album')">📸 アルバム</button>
+    </nav>
+
+    <section id="view-wishes" class="view-section active">
+      <div id="pinnedCard" class="pinned-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <span style="font-size:0.75rem; font-weight:800; color:#b45309;">📌 次のデート候補（ピン留め中）</span>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="unpinWish()">解除</button>
+        </div>
+        <div id="pinnedTitle" style="font-weight:800; font-size:1rem;"></div>
+        <div id="pinnedMeta" style="font-size:0.78rem; color:#78350f; margin-top:2px;"></div>
+        <div id="pinnedUrlArea" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" class="btn btn-primary" onclick="openWishModal()">＋ 追加</button>
+        <button type="button" class="btn btn-roulette" onclick="openRouletteModal()">🎡 次どこ行く？ルーレット</button>
+      </div>
+
+      <div class="filter-panel">
+        <div class="chip-row" id="catFilterRow">
+          <button type="button" class="chip active" data-cat="all" onclick="setCatFilter('all')">すべて</button>
+          <button type="button" class="chip" data-cat="お出かけ・旅行" onclick="setCatFilter('お出かけ・旅行')">🚗 お出かけ・旅行</button>
+          <button type="button" class="chip" data-cat="グルメ・カフェ" onclick="setCatFilter('グルメ・カフェ')">🍽️ グルメ・カフェ</button>
+          <button type="button" class="chip" data-cat="体験・エンタメ" onclick="setCatFilter('体験・エンタメ')">🎬 体験・エンタメ</button>
+          <button type="button" class="chip" data-cat="記念日・特別" onclick="setCatFilter('記念日・特別')">💝 記念日・特別</button>
+          <button type="button" class="chip" data-cat="おうち・まったり" onclick="setCatFilter('おうち・まったり')">🏠 おうち</button>
+        </div>
+        <div class="chip-row" id="moodFilterRow">
+          <button type="button" class="chip active" data-mood="all" onclick="setMoodFilter('all')">気分・天気：すべて</button>
+          <button type="button" class="chip" data-mood="☀️ 晴れの日" onclick="setMoodFilter('☀️ 晴れの日')">☀️ 晴れの日</button>
+          <button type="button" class="chip" data-mood="☔ 雨の日OK" onclick="setMoodFilter('☔ 雨の日OK')">☔ 雨の日OK</button>
+          <button type="button" class="chip" data-mood="🚗 ドライブ" onclick="setMoodFilter('🚗 ドライブ')">🚗 ドライブ</button>
+          <button type="button" class="chip" data-mood="🚃 電車・徒歩" onclick="setMoodFilter('🚃 電車・徒歩')">🚃 電車・徒歩</button>
+          <button type="button" class="chip" data-mood="💰 プチプラ" onclick="setMoodFilter('💰 プチプラ')">💰 プチプラ</button>
+          <button type="button" class="chip" data-mood="✨ ちょっと贅沢" onclick="setMoodFilter('✨ ちょっと贅沢')">✨ ちょっと贅沢</button>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <select id="seasonFilterSelect" onchange="renderWishes()" style="font-size:0.78rem; padding:6px 8px;">
+            <option value="all">🗓️ シーズン：すべて</option>
+            <option value="今月中">今月中</option>
+            <option value="春（3〜5月）">春（3〜5月）</option>
+            <option value="夏（6〜8月）">夏（6〜8月）</option>
+            <option value="秋（9〜11月）">秋（9〜11月）</option>
+            <option value="冬（12〜2月）">冬（12〜2月）</option>
+            <option value="次の連休・記念日">次の連休・記念日</option>
+            <option value="いつでもOK">いつでもOK</option>
+          </select>
+          <select id="sortSelect" onchange="renderWishes()" style="font-size:0.78rem; padding:6px 8px;">
+            <option value="newest">新しい順</option>
+            <option value="votes">ふたりの行きたい度順（❤️）</option>
+            <option value="stars">ワクワク★順</option>
+            <option value="season">期限・シーズン順</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="wishListContainer"></div>
+    </section>
+
+    <section id="view-calendar" class="view-section">
+      <div class="cal-header">
+        <button type="button" class="btn btn-sm btn-ghost" onclick="changeMonth(-1)">◀ 前月</button>
+        <strong id="calMonthTitle" style="font-size:1rem;"></strong>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="changeMonth(1)">次月 ▶</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-size:0.75rem; color:var(--muted);">日付タップで予定確認・追加</span>
+        <button type="button" class="btn btn-sm btn-primary" onclick="openEventModal()">＋ 予定を入れる</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div id="selectedDayEvents" style="margin-top:14px;"></div>
+    </section>
+
+    <section id="view-album" class="view-section">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-num" id="statTotalDone">0</div>
+          <div class="stat-label">叶えた総数</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statYearDone">0</div>
+          <div class="stat-label">今年の達成</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statAvgStar">-</div>
+          <div class="stat-label">平均ワクワク★</div>
+        </div>
+      </div>
+      <div id="albumContainer"></div>
+    </section>
+  </div>
+
+  <!-- やりたいことモーダル -->
+  <div id="wishModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title" id="wishModalTitle">✨ やりたいことを追加</h3>
+        <button type="button" class="close-x" onclick="closeModal('wishModal')">✕</button>
+      </div>
+
+      <div class="field">
+        <label>タイトル</label>
+        <input type="text" id="wTitle" placeholder="タイトルを入力" />
+      </div>
+
+      <div class="field">
+        <label>🗺️ Googleマップ・お店・公式サイトURL（任意）</label>
+        <input type="url" id="wUrl" placeholder="https://maps.google.com/... や食べログ・公式サイトURL" />
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="field">
+          <label>カテゴリ</label>
+          <select id="wCategory">
+            <option value="お出かけ・旅行">🚗 お出かけ・旅行</option>
+            <option value="グルメ・カフェ">🍽️ グルメ・カフェ</option>
+            <option value="体験・エンタメ">🎬 体験・エンタメ</option>
+            <option value="記念日・特別">💝 記念日・特別</option>
+            <option value="おうち・まったり">🏠 おうち・まったり</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>ワクワク度（★1〜5）</label>
+          <select id="wStars">
+            <option value="5">★★★★★（絶対行きたい！）</option>
+            <option value="4">★★★★☆（かなり行きたい）</option>
+            <option value="3" selected>★★★☆☆（行きたい）</option>
+            <option value="2">★★☆☆☆（機会があれば）</option>
+            <option value="1">★☆☆☆☆（いつか）</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="field">
+          <label>叶えたいシーズン</label>
+          <select id="wSeason">
+            <option value="いつでもOK">いつでもOK</option>
+            <option value="今月中">今月中</option>
+            <option value="春（3〜5月）">春（3〜5月）</option>
+            <option value="夏（6〜8月）">夏（6〜8月）</option>
+            <option value="秋（9〜11月）">秋（9〜11月）</option>
+            <option value="冬（12〜2月）">冬（12〜2月）</option>
+            <option value="次の連休・記念日">次の連休・記念日</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>目標年月（任意）</label>
+          <input type="month" id="wTargetMonth" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>天気・気分タグ（複数選択可）</label>
+        <div class="tag-selector" id="wMoodSelector">
+          <button type="button" class="tag-opt" data-tag="☀️ 晴れの日">☀️ 晴れの日</button>
+          <button type="button" class="tag-opt" data-tag="☔ 雨の日OK">☔ 雨の日OK</button>
+          <button type="button" class="tag-opt" data-tag="🚗 ドライブ">🚗 ドライブ</button>
+          <button type="button" class="tag-opt" data-tag="🚃 電車・徒歩">🚃 電車・徒歩</button>
+          <button type="button" class="tag-opt" data-tag="💰 プチプラ">💰 プチプラ</button>
+          <button type="button" class="tag-opt" data-tag="✨ ちょっと贅沢">✨ ちょっと贅沢</button>
+          <button type="button" class="tag-opt" data-tag="🏠 まったり">🏠 まったり</button>
+          <button type="button" class="tag-opt" data-tag="🔥 アクティブ">🔥 アクティブ</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>メモ（行きたいお店・予算・補足など）</label>
+        <textarea id="wMemo" placeholder="詳細などを自由にメモ"></textarea>
+      </div>
+
+      <div id="doneEditFields" style="display:none; background:#f0fdf9; padding:12px; border-radius:12px; margin-bottom:12px;">
+        <div class="field">
+          <label>達成日</label>
+          <input type="date" id="wDoneDate" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>ふたりの感想・思い出メモ</label>
+          <textarea id="wDoneNote" placeholder="楽しかった感想を記録！"></textarea>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="saveWish()">保存する</button>
+    </div>
+  </div>
+
+  <!-- 達成モーダル -->
+  <div id="completeModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title">🎉 達成おめでとう！思い出を記録</h3>
+        <button type="button" class="close-x" onclick="closeModal('completeModal')">✕</button>
+      </div>
+      <p id="completeWishTitle" style="font-weight:800; color:var(--mint-700); margin-top:0;"></p>
+      <div class="field">
+        <label>達成日</label>
+        <input type="date" id="cDoneDate" />
+      </div>
+      <div class="field">
+        <label>ふたりの感想メモ</label>
+        <textarea id="cDoneNote" placeholder="どこに行ったか、何が美味しかったかなど"></textarea>
+      </div>
+      <div class="field">
+        <label>思い出写真（1枚・任意）</label>
+        <input type="file" id="cDonePhoto" accept="image/*" />
+      </div>
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="confirmCompleteWish()">アルバムに保存する</button>
+    </div>
+  </div>
+
+  <!-- ルーレットモーダル（1: リスト選択 ＋ 3: その場追加・プリセット） -->
+  <div id="rouletteModal" class="modal-backdrop">
+    <div class="modal-sheet" style="text-align:center;">
+      <div class="modal-head">
+        <h3 class="modal-title">🎡 次どこ行く？ルーレット</h3>
+        <button type="button" class="close-x" onclick="closeModal('rouletteModal')">✕</button>
+      </div>
+
+      <!-- 3. その場で自由入力＆プリセット -->
+      <div class="r-instant-row">
+        <input type="text" id="rInstantInput" placeholder="その場で候補を追加（例：カフェ、ドライブ）" onkeydown="if(event.key==='Enter'){event.preventDefault();addRouletteInstant();}" />
+        <button type="button" class="btn btn-sm btn-primary" onclick="addRouletteInstant()">＋ 追加</button>
+      </div>
+
+      <div class="r-preset-row" id="rPresetRow">
+        <button type="button" class="r-preset-chip" data-label="☕ カフェ" onclick="toggleRoulettePreset(this)">☕ カフェ</button>
+        <button type="button" class="r-preset-chip" data-label="🚗 ドライブ" onclick="toggleRoulettePreset(this)">🚗 ドライブ</button>
+        <button type="button" class="r-preset-chip" data-label="☔ 雨の日OK散歩" onclick="toggleRoulettePreset(this)">☔ 雨の日OK散歩</button>
+        <button type="button" class="r-preset-chip" data-label="🍜 ラーメン・麺" onclick="toggleRoulettePreset(this)">🍜 ラーメン・麺</button>
+        <button type="button" class="r-preset-chip" data-label="🎬 映画・エンタメ" onclick="toggleRoulettePreset(this)">🎬 映画・エンタメ</button>
+        <button type="button" class="r-preset-chip" data-label="🏠 おうちまったり" onclick="toggleRoulettePreset(this)">🏠 おうちまったり</button>
+      </div>
+
+      <!-- 1. やりたいことリスト＋追加候補からのチェック選択 -->
+      <div class="r-list-head">
+        <span id="rSelectedCountLabel">☑️ ルーレット候補を選択（0件）</span>
+        <div style="display:flex; gap:4px;">
+          <button type="button" class="btn btn-xs btn-ghost" onclick="selectAllRouletteItems()">全選択</button>
+          <button type="button" class="btn btn-xs btn-ghost" onclick="clearAllRouletteItems()">全解除</button>
+        </div>
+      </div>
+      <div class="r-check-list" id="rCheckList"></div>
+
+      <div class="wheel-wrap">
+        <div class="wheel-pointer"></div>
+        <canvas id="rouletteCanvas" width="270" height="270"></canvas>
+      </div>
+
+      <button type="button" id="spinBtn" class="btn btn-roulette" style="width:100%; font-size:1rem;" onclick="spinRoulette()">🎯 選んだ候補でルーレットを回す！</button>
+
+      <div id="rouletteResultBox" style="display:none; margin-top:14px; background:#fefce8; border:2px solid #fde047; border-radius:16px; padding:14px;">
+        <div style="font-size:0.78rem; font-weight:800; color:#b45309;">🎉 決定したのはこちら！</div>
+        <div id="rouletteWinnerTitle" style="font-size:1.1rem; font-weight:900; margin:6px 0;"></div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button type="button" id="rPinBtn" class="btn btn-secondary" style="flex:1;" onclick="pinWinnerWish()">📌 ピン留めする</button>
+          <button type="button" id="rSaveWishBtn" class="btn btn-secondary" style="flex:1; display:none;" onclick="saveInstantWinnerToWish()">✨ リストに追加</button>
+          <button type="button" class="btn btn-primary" style="flex:1;" onclick="scheduleWinnerWish()">📅 日程を決める</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 予定追加・編集モーダル（柔軟な時間・日程パターン対応） -->
+  <div id="eventModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title" id="eventModalTitle">📅 予定を追加</h3>
+        <button type="button" class="close-x" onclick="closeModal('eventModal')">✕</button>
+      </div>
+
+      <div class="field">
+        <label>予定タイトル</label>
+        <input type="text" id="eTitle" placeholder="予定タイトルを入力" oninput="applyAutoColorRule()" />
+      </div>
+
+      <!-- 日程・時間タイプ選択 -->
+      <div class="field" style="margin-bottom:8px;">
+        <label>日程・時間のタイプ</label>
+        <div class="schedule-mode-grid" id="scheduleModeSelector">
+          <button type="button" class="mode-pill active" data-mode="timed" onclick="setScheduleMode('timed')">⏰ 時間指定</button>
+          <button type="button" class="mode-pill" data-mode="allday" onclick="setScheduleMode('allday')">☀️ 終日</button>
+          <button type="button" class="mode-pill" data-mode="notime" onclick="setScheduleMode('notime')">📝 時間なし</button>
+          <button type="button" class="mode-pill" data-mode="multiday" onclick="setScheduleMode('multiday')">🗓️ 日またぎ</button>
+        </div>
+      </div>
+
+      <!-- モード別の柔軟な日時入力エリア -->
+      <div class="schedule-subbox">
+        <div id="singleDateRow" class="field" style="margin-bottom:8px;">
+          <label>日付</label>
+          <input type="date" id="eDate" onchange="onStartDateChange()" />
+        </div>
+
+        <div id="multiDateRow" style="display:none; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <div class="field" style="margin-bottom:0;">
+            <label>開始日</label>
+            <input type="date" id="eStartDate" onchange="onMultiStartDateChange()" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>終了日</label>
+            <input type="date" id="eEndDate" />
+          </div>
+        </div>
+
+        <div id="timeRangeRow" style="display:grid; grid-template-columns:1fr auto 1fr; gap:6px; align-items:end;">
+          <div class="field" style="margin-bottom:0;">
+            <label id="eStartTimeLabel">開始時間（任意）</label>
+            <input type="time" id="eStartTime" />
+          </div>
+          <div style="padding-bottom:10px; font-weight:800; color:var(--muted);">〜</div>
+          <div class="field" style="margin-bottom:0;">
+            <label id="eEndTimeLabel">終了時間（任意）</label>
+            <input type="time" id="eEndTime" />
+          </div>
+        </div>
+
+        <div id="modeHintText" style="font-size:0.74rem; color:var(--mint-700); font-weight:700; margin-top:6px;">
+          例：16:00 〜 21:30（開始だけ・終了だけの入力もOK）
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="field">
+          <label>参加メンバー</label>
+          <select id="eMembers" onchange="applyAutoColorRule()">
+            <option value="both">🐿️＆🐬 ふたりの予定</option>
+            <option value="mikio">🐿️ のみ</option>
+            <option value="ruka">🐬 のみ</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>⏳ カウントダウン表示</label>
+          <label style="display:flex; align-items:center; gap:6px; font-weight:700; font-size:0.82rem; padding:9px 10px; border:1px solid #cbd5e1; border-radius:11px; cursor:pointer;">
+            <input type="checkbox" id="eCountdown" />
+            トップに「あと〇日」表示
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>🗺️ Googleマップ・お店・公式サイトURL（任意）</label>
+        <input type="url" id="eUrl" placeholder="https://maps.google.com/... や店舗リンク" />
+      </div>
+
+      <div class="field">
+        <label style="display:flex; justify-content:space-between; align-items:center;">
+          <span>ラベルカラー</span>
+          <span id="matchedRuleHint" style="font-size:0.72rem; color:var(--mint-600); font-weight:700;"></span>
+        </label>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div id="colorPalette" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+          <input type="color" id="eCustomColor" value="#fef08a" oninput="selectManualColor(this.value, true)" title="自由な色を選択" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>場所・持ち物メモ</label>
+        <textarea id="eMemo" placeholder="集合場所やメモ"></textarea>
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-primary" style="flex:2;" onclick="saveCalendarEvent()">保存する</button>
+        <button type="button" id="deleteEventBtn" class="btn btn-danger" style="flex:1; display:none;" onclick="deleteCalendarEvent()">削除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定モーダル -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title">⚙️ 設定・自動色分け・共有同期</h3>
+        <button type="button" class="close-x" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+
+      <h4 style="margin:0 0 6px; font-size:0.92rem; color:var(--mint-700);">🎨 カレンダー自動色分けルール（上にあるほど優先）</h4>
+      <p style="font-size:0.76rem; color:var(--muted); margin:0 0 10px;">
+        キーワード・参加メンバー・曜日を組み合わせて柔軟に自動色分けできます。
+      </p>
+
+      <div id="colorRulesList" style="margin-bottom:12px;"></div>
+
+      <div class="rule-builder">
+        <div style="font-size:0.8rem; font-weight:800; color:var(--mint-700); margin-bottom:8px;" id="ruleBuilderHeader">＋ 新しい自動色分けルールを作成</div>
+
+        <div class="field" style="margin-bottom:8px;">
+          <label>キーワード（カンマ区切りで複数指定可・空欄ならメンバーや曜日のみで判定）</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="ruleKeywords" placeholder="例：仕事, シフト, 当直" style="flex:2; font-size:0.82rem;" />
+            <select id="ruleMatchMode" style="flex:1; font-size:0.78rem;">
+              <option value="OR">いずれか含む (OR)</option>
+              <option value="AND">すべて含む (AND)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <div class="field" style="margin-bottom:0;">
+            <label>対象メンバー</label>
+            <select id="ruleMember" style="font-size:0.82rem;">
+              <option value="any">全員（指定なし）</option>
+              <option value="both">🐿️＆🐬 ふたり</option>
+              <option value="mikio">🐿️ のみ</option>
+              <option value="ruka">🐬 のみ</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>ラベルカラー</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select id="ruleColorPreset" onchange="document.getElementById('ruleColorPicker').value = this.value" style="flex:1; font-size:0.82rem;">
+                <option value="#fecaca">レッド</option>
+                <option value="#fef08a" selected>イエロー</option>
+                <option value="#fbcfe8">ピンク</option>
+                <option value="#bbf7d0">ミント</option>
+                <option value="#bae6fd">スカイ</option>
+                <option value="#ddd6fe">パープル</option>
+                <option value="#fed7aa">オレンジ</option>
+              </select>
+              <input type="color" id="ruleColorPicker" value="#fef08a" />
+            </div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:10px;">
+          <label>対象曜日（未選択なら全曜日対象）</label>
+          <div class="dow-checks" id="ruleDowSelector">
+            <button type="button" class="dow-pill" data-dow="0">日</button>
+            <button type="button" class="dow-pill" data-dow="1">月</button>
+            <button type="button" class="dow-pill" data-dow="2">火</button>
+            <button type="button" class="dow-pill" data-dow="3">水</button>
+            <button type="button" class="dow-pill" data-dow="4">木</button>
+            <button type="button" class="dow-pill" data-dow="5">金</button>
+            <button type="button" class="dow-pill" data-dow="6">土</button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-sm btn-primary" style="flex:2;" id="saveRuleBtn" onclick="saveColorRule()">ルールを追加</button>
+          <button type="button" class="btn btn-sm btn-ghost" style="flex:1; display:none;" id="cancelRuleEditBtn" onclick="resetRuleBuilder()">キャンセル</button>
+        </div>
+      </div>
+
+      <hr style="border:none; border-top:1px solid #e2e8f0; margin:16px 0;" />
+
+      <h4 style="margin:0 0 8px; font-size:0.9rem; color:var(--mint-700);">🔐 各自の4桁パスコード設定</h4>
+      <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <input type="password" id="settingPinInput" maxlength="4" inputmode="numeric" placeholder="未設定なら空欄" style="flex:1;" />
+        <button type="button" class="btn btn-sm btn-primary" onclick="saveUserPin()">パスコード保存</button>
+      </div>
+
+      <hr style="border:none; border-top:1px solid #e2e8f0; margin:16px 0;" />
+
+      <h4 style="margin:0 0 8px; font-size:0.9rem; color:var(--mint-700);">☁️ 2人でリアルタイム同期（Firebase）</h4>
+      <p style="font-size:0.76rem; color:var(--muted); margin:0 0 8px;">Firebaseの <code>firebaseConfig</code>（JSON形式）を貼り付けると2人のスマホでリアルタイム同期されます。</p>
+      <textarea id="firebaseConfigInput" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' style="min-height:72px; font-size:0.78rem;"></textarea>
+      <button type="button" class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="saveFirebaseConfig()">🟢 保存してクラウド同期開始</button>
+      <div id="inviteLinkBox" style="display:none; margin-top:10px; background:var(--mint-50); padding:10px; border-radius:10px;">
+        <div style="font-size:0.76rem; font-weight:700; color:var(--mint-700);">💌 パートナー引き継ぎ用リンク（LINE等で送信）</div>
+        <input type="text" id="inviteLinkInput" readonly style="font-size:0.74rem; margin-top:4px;" />
+        <button type="button" class="btn btn-sm btn-secondary" style="width:100%; margin-top:6px;" onclick="copyInviteLink()">リンクをコピー</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    const STORAGE_KEY = 'mikio_ruka_shared_state_v6';
+    const USER_KEY = 'mikio_ruka_logged_user';
+    const FB_CFG_KEY = 'mikio_ruka_fb_config';
+
+    const EVENT_COLORS = [
+      { hex: '#fef08a', name: '黄' },
+      { hex: '#fecaca', name: '赤' },
+      { hex: '#fbcfe8', name: 'ピンク' },
+      { hex: '#bbf7d0', name: 'ミント' },
+      { hex: '#bae6fd', name: '水色' },
+      { hex: '#ddd6fe', name: 'パープル' },
+      { hex: '#fed7aa', name: 'オレンジ' }
+    ];
+
+    const DOW_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
+
+    let appState = {
+      wishes: [],
+      events: [],
+      pinnedWishId: null,
+      pins: { mikio: '', ruka: '' },
+      colorRules: [
+        { id: 'r_1', enabled: true, keywords: ['仕事', 'シフト', '当直'], matchMode: 'OR', member: 'any', dows: [], color: '#fecaca' },
+        { id: 'r_2', enabled: true, keywords: ['記念日', '誕生日'], matchMode: 'OR', member: 'any', dows: [], color: '#fbcfe8' },
+        { id: 'r_3', enabled: true, keywords: ['デート'], matchMode: 'OR', member: 'any', dows: [], color: '#fef08a' },
+        { id: 'r_4', enabled: true, keywords: [], matchMode: 'OR', member: 'both', dows: [], color: '#fef08a' },
+        { id: 'r_5', enabled: true, keywords: [], matchMode: 'OR', member: 'mikio', dows: [], color: '#bbf7d0' },
+        { id: 'r_6', enabled: true, keywords: [], matchMode: 'OR', member: 'ruka', dows: [], color: '#bae6fd' }
+      ]
+    };
+
+    let currentUser = null;
+    let pendingUser = null;
+    let currentCatFilter = 'all';
+    let currentMoodFilter = 'all';
+    let editingWishId = null;
+    let completingWishId = null;
+    let editingEventId = null;
+    let currentScheduleMode = 'timed';
+    let selectedEventColor = '#fef08a';
+    let isManualColorOverridden = false;
+    let editingRuleId = null;
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    let selectedDateStr = toDateStr(new Date());
+    let wheelCandidates = [];
+    let currentWheelAngle = 0;
+    let isSpinning = false;
+    let lastWinnerWish = null;
+    let db = null;
+    let isApplyingRemote = false;
+
+    let lockedScrollY = 0;
+
+    function lockBackgroundScroll() {
+      if (document.body.classList.contains('modal-open')) return;
+      lockedScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      document.body.style.top = `-${lockedScrollY}px`;
+      document.body.classList.add('modal-open');
+    }
+
+    function unlockBackgroundScroll() {
+      const anyOpen = document.querySelector('.modal-backdrop.open');
+      if (anyOpen) return;
+      if (!document.body.classList.contains('modal-open')) return;
+      document.body.classList.remove('modal-open');
+      document.body.style.top = '';
+      window.scrollTo(0, lockedScrollY);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('open');
+      lockBackgroundScroll();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('open');
+      unlockBackgroundScroll();
+    }
+
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) {
+          closeModal(backdrop.id);
+        }
+      });
+    });
+
+    /* ===========================
+       予定データ互換・正規化ヘルパー
+       =========================== */
+    function normalizeEvent(ev) {
+      const startDate = ev.startDate || ev.date || '';
+      const endDate = ev.endDate && ev.endDate >= startDate ? ev.endDate : startDate;
+      const startTime = ev.startTime !== undefined ? ev.startTime : (ev.time || '');
+      const endTime = ev.endTime || '';
+      let scheduleType = ev.scheduleType;
+      if (!scheduleType) {
+        if (endDate && startDate && endDate > startDate) {
+          scheduleType = 'multiday';
+        } else if (startTime || endTime) {
+          scheduleType = 'timed';
+        } else {
+          scheduleType = 'notime';
+        }
+      }
+      return {
+        ...ev,
+        date: startDate,
+        startDate,
+        endDate,
+        scheduleType,
+        startTime,
+        endTime
+      };
+    }
+
+    function isEventOnDate(ev, dateStr) {
+      const n = normalizeEvent(ev);
+      if (!n.startDate) return false;
+      return dateStr >= n.startDate && dateStr <= n.endDate;
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${Number(parts[1])}/${Number(parts[2])}`;
+    }
+
+    function formatTimeRange(startTime, endTime) {
+      if (startTime && endTime) return `${startTime}〜${endTime}`;
+      if (startTime) return `${startTime}〜`;
+      if (endTime) return `〜${endTime}`;
+      return '';
+    }
+
+    function getEventScheduleBadge(ev, targetDateStr = null) {
+      const n = normalizeEvent(ev);
+      const timeStr = formatTimeRange(n.startTime, n.endTime);
+
+      if (n.scheduleType === 'multiday' || n.endDate > n.startDate) {
+        const span = `${formatShortDate(n.startDate)}〜${formatShortDate(n.endDate)}`;
+        let extra = '';
+        if (targetDateStr) {
+          if (targetDateStr === n.startDate && n.startTime) extra = ` (${n.startTime}〜)`;
+          else if (targetDateStr === n.endDate && n.endTime) extra = ` (〜${n.endTime})`;
+          else if (targetDateStr > n.startDate && targetDateStr < n.endDate) extra = ' (滞在中)';
+        } else if (timeStr) {
+          extra = ` (${timeStr})`;
+        }
+        return { text: `🗓️ ${span}${extra}`, cls: 'multiday' };
+      }
+
+      if (n.scheduleType === 'allday') {
+        return { text: '☀️ 終日', cls: 'allday' };
+      }
+
+      if (n.scheduleType === 'timed' && timeStr) {
+        return { text: `⏰ ${timeStr}`, cls: 'timed' };
+      }
+
+      return { text: '📝 時間なし', cls: 'notime' };
+    }
+
+    function getCalendarCellLabel(ev, dateStr) {
+      const n = normalizeEvent(ev);
+      if (n.scheduleType === 'multiday' || n.endDate > n.startDate) {
+        if (dateStr === n.startDate) {
+          return `${n.startTime ? n.startTime + ' ' : '▶'}${n.title}`;
+        }
+        if (dateStr === n.endDate) {
+          return `◀${n.endTime ? '〜' + n.endTime + ' ' : ''}${n.title}`;
+        }
+        return `↔ ${n.title}`;
+      }
+      if (n.scheduleType === 'allday') {
+        return `[終日] ${n.title}`;
+      }
+      if (n.scheduleType === 'timed' && n.startTime) {
+        return `${n.startTime} ${n.title}`;
+      }
+      return n.title;
+    }
+
+    function sortEventsForDay(list, dateStr) {
+      return [...list].sort((a, b) => {
+        const na = normalizeEvent(a);
+        const nb = normalizeEvent(b);
+        const rank = (ev) => {
+          if (ev.scheduleType === 'multiday' || ev.endDate > ev.startDate) return 0;
+          if (ev.scheduleType === 'allday') return 1;
+          if (ev.scheduleType === 'timed') return 2;
+          return 3;
+        };
+        const ra = rank(na);
+        const rb = rank(nb);
+        if (ra !== rb) return ra - rb;
+        if (ra === 2) {
+          return (na.startTime || '99:99').localeCompare(nb.startTime || '99:99');
+        }
+        return 0;
+      });
+    }
+
+    function normalizeRules(rules) {
+      if (!Array.isArray(rules)) return appState.colorRules;
+      return rules.map((r, idx) => {
+        if (Array.isArray(r.keywords)) {
+          return {
+            id: r.id || 'r_' + idx + '_' + Date.now(),
+            enabled: r.enabled !== false,
+            keywords: r.keywords,
+            matchMode: r.matchMode || 'OR',
+            member: r.member || 'any',
+            dows: Array.isArray(r.dows) ? r.dows : [],
+            color: r.color || '#fef08a'
+          };
+        }
+        return {
+          id: 'r_' + idx + '_' + Date.now(),
+          enabled: true,
+          keywords: r.keyword ? [r.keyword] : [],
+          matchMode: 'OR',
+          member: 'any',
+          dows: [],
+          color: r.color || '#fef08a'
+        };
+      });
+    }
+
+    function getLinkBadgeInfo(rawUrl) {
+      const u = String(rawUrl || '').trim();
+      if (!/^https?:\/\//i.test(u)) return null;
+      const lower = u.toLowerCase();
+      if (lower.includes('google.com/maps') || lower.includes('maps.app.goo.gl') || lower.includes('goo.gl/maps')) {
+        return { url: u, label: '🗺️ Googleマップで開く ↗' };
+      }
+      if (lower.includes('tabelog.com')) {
+        return { url: u, label: '🍽️ 食べログを開く ↗' };
+      }
+      if (lower.includes('instagram.com')) {
+        return { url: u, label: '📷 Instagramを開く ↗' };
+      }
+      return { url: u, label: '🔗 スポット・公式ページを開く ↗' };
+    }
+
+    function initApp() {
+      const params = new URLSearchParams(window.location.search);
+      const fbParam = params.get('fb');
+      if (fbParam) {
+        try {
+          const decoded = atob(fbParam);
+          JSON.parse(decoded);
+          localStorage.setItem(FB_CFG_KEY, decoded);
+          window.history.replaceState({}, '', window.location.pathname);
+        } catch (e) {}
+      }
+
+      const saved = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem('mikio_ruka_shared_state_v5')
+        || localStorage.getItem('mikio_ruka_shared_state_v4');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          appState = { ...appState, ...parsed };
+          appState.colorRules = normalizeRules(appState.colorRules);
+          appState.events = (appState.events || []).map(normalizeEvent);
+        } catch (e) {}
+      }
+
+      const savedFb = localStorage.getItem(FB_CFG_KEY);
+      if (savedFb) {
+        document.getElementById('firebaseConfigInput').value = savedFb;
+        connectFirebase(savedFb);
+      }
+
+      const savedUser = localStorage.getItem(USER_KEY);
+      if (savedUser === 'mikio' || savedUser === 'ruka') {
+        completeLogin(savedUser);
+      } else {
+        lockBackgroundScroll();
+      }
+    }
+
+    function selectLoginUser(role) {
+      const pin = (appState.pins && appState.pins[role]) || '';
+      if (pin) {
+        pendingUser = role;
+        document.getElementById('pinInputArea').style.display = 'block';
+        document.getElementById('pinPromptLabel').textContent = `${role === 'mikio' ? '🐿️' : '🐬'} の4桁パスコードを入力`;
+        document.getElementById('loginPinInput').value = '';
+        document.getElementById('loginPinInput').focus();
+      } else {
+        completeLogin(role);
+      }
+    }
+
+    function verifyPinAndLogin() {
+      const inputPin = document.getElementById('loginPinInput').value.trim();
+      const expected = (appState.pins && appState.pins[pendingUser]) || '';
+      if (inputPin === expected) {
+        completeLogin(pendingUser);
+      } else {
+        alert('パスコードが違います');
+      }
+    }
+
+    function completeLogin(role) {
+      currentUser = role;
+      if (document.getElementById('autoLoginCheck').checked) {
+        localStorage.setItem(USER_KEY, role);
+      } else {
+        localStorage.removeItem(USER_KEY);
+      }
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('currentUserIcon').textContent = role === 'mikio' ? '🐿️' : '🐬';
+      unlockBackgroundScroll();
+      renderAll();
+    }
+
+    function logoutUser() {
+      localStorage.removeItem(USER_KEY);
+      currentUser = null;
+      document.getElementById('pinInputArea').style.display = 'none';
+      document.getElementById('loginScreen').classList.remove('hidden');
+      lockBackgroundScroll();
+    }
+
+    function persistState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (db && !isApplyingRemote) {
+        db.collection('shared_rooms').doc('mikio_ruka_main').set(appState).catch(console.error);
+      }
+    }
+
+    function connectFirebase(jsonStr) {
+      try {
+        const cfg = JSON.parse(jsonStr);
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        }
+        db = firebase.firestore();
+        document.getElementById('syncBadge').textContent = '🟢 リアルタイム同期中';
+        const inviteUrl = `${window.location.origin}${window.location.pathname}?fb=${btoa(JSON.stringify(cfg))}`;
+        document.getElementById('inviteLinkBox').style.display = 'block';
+        document.getElementById('inviteLinkInput').value = inviteUrl;
+
+        db.collection('shared_rooms').doc('mikio_ruka_main').onSnapshot((doc) => {
+          if (doc.exists) {
+            isApplyingRemote = true;
+            appState = { ...appState, ...doc.data() };
+            appState.colorRules = normalizeRules(appState.colorRules);
+            appState.events = (appState.events || []).map(normalizeEvent);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            renderAll();
+            isApplyingRemote = false;
+          } else {
+            persistState();
+          }
+        });
+      } catch (e) {
+        alert('Firebase設定のJSON形式が正しくありません。');
+      }
+    }
+
+    function saveFirebaseConfig() {
+      const val = document.getElementById('firebaseConfigInput').value.trim();
+      if (!val) return;
+      localStorage.setItem(FB_CFG_KEY, val);
+      connectFirebase(val);
+    }
+
+    function copyInviteLink() {
+      const input = document.getElementById('inviteLinkInput');
+      input.select();
+      navigator.clipboard?.writeText(input.value);
+      alert('引き継ぎ用リンクをコピーしました！');
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewId);
+      });
+      document.querySelectorAll('.view-section').forEach(sec => {
+        sec.classList.toggle('active', sec.id === viewId);
+      });
+      if (viewId === 'view-calendar') renderCalendar();
+      if (viewId === 'view-album') renderAlbum();
+    }
+
+    /* ===========================
+       カウントダウン表示（日またぎ対応）
+       =========================== */
+    function isCountdownTarget(ev) {
+      if (ev.showCountdown === true) return true;
+      if (ev.showCountdown === false) return false;
+      const t = String(ev.title || '');
+      return /記念日|誕生日|旅行|ディズニー|デート|アニバーサリー/.test(t);
+    }
+
+    function renderCountdowns() {
+      const bar = document.getElementById('countdownBar');
+      const now = new Date();
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const todayStr = toDateStr(now);
+
+      const upcoming = (appState.events || [])
+        .map(normalizeEvent)
+        .filter(ev => ev.startDate && isCountdownTarget(ev))
+        .map(ev => {
+          const [sy, sm, sd] = ev.startDate.split('-').map(Number);
+          const [ey, em, ed] = ev.endDate.split('-').map(Number);
+          const startMidnight = new Date(sy, sm - 1, sd).getTime();
+          const endMidnight = new Date(ey, em - 1, ed).getTime();
+          const diffDays = Math.round((startMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
+          const isOngoing = todayMidnight >= startMidnight && todayMidnight <= endMidnight;
+          return { ...ev, diffDays, isOngoing };
+        })
+        .filter(ev => ev.diffDays >= 0 || ev.isOngoing)
+        .sort((a, b) => (a.isOngoing ? 0 : a.diffDays) - (b.isOngoing ? 0 : b.diffDays))
+        .slice(0, 4);
+
+      if (upcoming.length === 0) {
+        bar.classList.remove('show');
+        bar.innerHTML = '';
+        return;
+      }
+
+      bar.classList.add('show');
+      bar.innerHTML = upcoming.map(ev => {
+        const isToday = ev.diffDays === 0 || ev.isOngoing;
+        const badgeText = ev.isOngoing && ev.endDate > ev.startDate
+          ? '🎉 開催中！'
+          : (isToday ? '🎉 当日！' : `あと ${ev.diffDays} 日`);
+        const icon = ev.members === 'both' ? '🐿️＆🐬' : ev.members === 'ruka' ? '🐬' : '🐿️';
+        const dateLabel = ev.endDate > ev.startDate
+          ? `${formatShortDate(ev.startDate)}〜${formatShortDate(ev.endDate)}`
+          : ev.startDate;
+        const jumpTarget = ev.isOngoing ? todayStr : ev.startDate;
+        return `
+          <div class="countdown-pill ${isToday ? 'today-event' : ''}" onclick="jumpToCalendarDate('${jumpTarget}')">
+            <div style="min-width:0;">
+              <div style="font-size:0.68rem; font-weight:800; color:#be123c;">⏳ ${escapeHtml(dateLabel)}</div>
+              <div style="font-size:0.84rem; font-weight:800; color:#1e293b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${icon} ${escapeHtml(ev.title)}</div>
+            </div>
+            <span class="cd-days">${badgeText}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ===========================
+       やりたいことリスト & リアクション投票
+       =========================== */
+    document.querySelectorAll('#wMoodSelector .tag-opt').forEach(btn => {
+      btn.addEventListener('click', () => btn.classList.toggle('selected'));
+    });
+
+    function setCatFilter(cat) {
+      currentCatFilter = cat;
+      document.querySelectorAll('#catFilterRow .chip').forEach(c => c.classList.toggle('active', c.dataset.cat === cat));
+      renderWishes();
+    }
+
+    function setMoodFilter(mood) {
+      currentMoodFilter = mood;
+      document.querySelectorAll('#moodFilterRow .chip').forEach(c => c.classList.toggle('active', c.dataset.mood === mood));
+      renderWishes();
+    }
+
+    function toggleWishVote(id) {
+      const w = appState.wishes.find(item => item.id === id);
+      if (!w) return;
+      if (!w.votes) w.votes = { mikio: false, ruka: false };
+      const role = currentUser || 'mikio';
+      w.votes[role] = !w.votes[role];
+      persistState();
+      renderWishes();
+    }
+
+    function openWishModal(wishId = null) {
+      editingWishId = wishId;
+      const doneBox = document.getElementById('doneEditFields');
+      document.querySelectorAll('#wMoodSelector .tag-opt').forEach(b => b.classList.remove('selected'));
+
+      if (wishId) {
+        const w = appState.wishes.find(item => item.id === wishId);
+        if (!w) return;
+        document.getElementById('wishModalTitle').textContent = '✏️ やりたいことを編集';
+        document.getElementById('wTitle').value = w.title;
+        document.getElementById('wUrl').value = w.url || '';
+        document.getElementById('wCategory').value = w.category;
+        document.getElementById('wStars').value = String(w.stars || 3);
+        document.getElementById('wSeason').value = w.season || 'いつでもOK';
+        document.getElementById('wTargetMonth').value = w.targetMonth || '';
+        document.getElementById('wMemo').value = w.memo || '';
+        (w.moods || []).forEach(m => {
+          const btn = document.querySelector(`#wMoodSelector .tag-opt[data-tag="${m}"]`);
+          if (btn) btn.classList.add('selected');
+        });
+        if (w.done) {
+          doneBox.style.display = 'block';
+          document.getElementById('wDoneDate').value = w.doneDate || '';
+          document.getElementById('wDoneNote').value = w.doneNote || '';
+        } else {
+          doneBox.style.display = 'none';
+        }
+      } else {
+        document.getElementById('wishModalTitle').textContent = '✨ やりたいことを追加';
+        document.getElementById('wTitle').value = '';
+        document.getElementById('wUrl').value = '';
+        document.getElementById('wCategory').value = 'お出かけ・旅行';
+        document.getElementById('wStars').value = '4';
+        document.getElementById('wSeason').value = 'いつでもOK';
+        document.getElementById('wTargetMonth').value = '';
+        document.getElementById('wMemo').value = '';
+        doneBox.style.display = 'none';
+      }
+      openModal('wishModal');
+    }
+
+    function saveWish() {
+      const title = document.getElementById('wTitle').value.trim();
+      if (!title) {
+        alert('タイトルを入力してください');
+        return;
+      }
+      const moods = Array.from(document.querySelectorAll('#wMoodSelector .tag-opt.selected')).map(b => b.dataset.tag);
+      const data = {
+        title,
+        url: document.getElementById('wUrl').value.trim(),
+        category: document.getElementById('wCategory').value,
+        stars: Number(document.getElementById('wStars').value),
+        season: document.getElementById('wSeason').value,
+        targetMonth: document.getElementById('wTargetMonth').value,
+        moods,
+        memo: document.getElementById('wMemo').value.trim()
+      };
+
+      if (editingWishId) {
+        const idx = appState.wishes.findIndex(w => w.id === editingWishId);
+        if (idx !== -1) {
+          appState.wishes[idx] = { ...appState.wishes[idx], ...data };
+          if (appState.wishes[idx].done) {
+            appState.wishes[idx].doneDate = document.getElementById('wDoneDate').value;
+            appState.wishes[idx].doneNote = document.getElementById('wDoneNote').value.trim();
+          }
+        }
+      } else {
+        const author = currentUser || 'mikio';
+        appState.wishes.unshift({
+          id: 'w_' + Date.now(),
+          author,
+          createdAt: Date.now(),
+          done: false,
+          scheduledDate: '',
+          votes: {
+            mikio: author === 'mikio',
+            ruka: author === 'ruka'
+          },
+          ...data
+        });
+      }
+      persistState();
+      renderAll();
+      closeModal('wishModal');
+    }
+
+    function deleteWish(id) {
+      if (!confirm('この項目を削除しますか？')) return;
+      appState.wishes = appState.wishes.filter(w => w.id !== id);
+      if (appState.pinnedWishId === id) appState.pinnedWishId = null;
+      persistState();
+      renderAll();
+    }
+
+    function pinWish(id) {
+      appState.pinnedWishId = id;
+      persistState();
+      renderPinned();
+    }
+
+    function unpinWish() {
+      appState.pinnedWishId = null;
+      persistState();
+      renderPinned();
+    }
+
+    function renderPinned() {
+      const card = document.getElementById('pinnedCard');
+      const w = appState.wishes.find(item => item.id === appState.pinnedWishId && !item.done);
+      if (!w) {
+        card.classList.remove('show');
+        return;
+      }
+      card.classList.add('show');
+      document.getElementById('pinnedTitle').textContent = `${w.author === 'ruka' ? '🐬' : '🐿️'} ${w.title}`;
+      document.getElementById('pinnedMeta').textContent = `${w.category} ・ ${'★'.repeat(w.stars || 3)}`;
+      const linkInfo = getLinkBadgeInfo(w.url);
+      document.getElementById('pinnedUrlArea').innerHTML = linkInfo
+        ? `<a href="${escapeHtml(linkInfo.url)}" target="_blank" rel="noopener noreferrer" class="spot-link-btn" style="margin-bottom:0;">${linkInfo.label}</a>`
+        : '';
+    }
+
+    function openCompleteModal(id) {
+      const w = appState.wishes.find(item => item.id === id);
+      if (!w) return;
+      completingWishId = id;
+      document.getElementById('completeWishTitle').textContent = w.title;
+      document.getElementById('cDoneDate').value = toDateStr(new Date());
+      document.getElementById('cDoneNote').value = '';
+      document.getElementById('cDonePhoto').value = '';
+      openModal('completeModal');
+    }
+
+    function confirmCompleteWish() {
+      const w = appState.wishes.find(item => item.id === completingWishId);
+      if (!w) return;
+      const doneDate = document.getElementById('cDoneDate').value || toDateStr(new Date());
+      const doneNote = document.getElementById('cDoneNote').value.trim();
+      const fileInput = document.getElementById('cDonePhoto');
+
+      const finish = (photoData) => {
+        w.done = true;
+        w.doneDate = doneDate;
+        w.doneNote = doneNote;
+        if (photoData) w.photo = photoData;
+        if (appState.pinnedWishId === w.id) appState.pinnedWishId = null;
+        persistState();
+        renderAll();
+        closeModal('completeModal');
+      };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (e) => finish(e.target.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        finish('');
+      }
+    }
+
+    function scheduleFromWish(id) {
+      const w = appState.wishes.find(item => item.id === id);
+      if (!w) return;
+      openEventModal(null, {
+        title: w.title,
+        date: w.scheduledDate || selectedDateStr,
+        members: 'both',
+        url: w.url || '',
+        memo: w.memo || '',
+        linkedWishId: w.id
+      });
+    }
+
+    function renderWishes() {
+      renderPinned();
+      const container = document.getElementById('wishListContainer');
+      const seasonVal = document.getElementById('seasonFilterSelect').value;
+      const sortVal = document.getElementById('sortSelect').value;
+      const me = currentUser || 'mikio';
+      const partner = me === 'mikio' ? 'ruka' : 'mikio';
+      const myEmoji = me === 'mikio' ? '🐿️' : '🐬';
+      const partnerEmoji = partner === 'mikio' ? '🐿️' : '🐬';
+
+      let list = appState.wishes.filter(w => !w.done);
+      if (currentCatFilter !== 'all') list = list.filter(w => w.category === currentCatFilter);
+      if (currentMoodFilter !== 'all') list = list.filter(w => (w.moods || []).includes(currentMoodFilter));
+      if (seasonVal !== 'all') list = list.filter(w => w.season === seasonVal);
+
+      if (sortVal === 'votes') {
+        list.sort((a, b) => {
+          const va = (a.votes?.mikio ? 1 : 0) + (a.votes?.ruka ? 1 : 0);
+          const vb = (b.votes?.mikio ? 1 : 0) + (b.votes?.ruka ? 1 : 0);
+          return vb - va || (b.stars || 0) - (a.stars || 0);
+        });
+      } else if (sortVal === 'stars') {
+        list.sort((a, b) => (b.stars || 0) - (a.stars || 0));
+      } else if (sortVal === 'season') {
+        list.sort((a, b) => (a.targetMonth || '9999').localeCompare(b.targetMonth || '9999'));
+      }
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="empty-state">リストはまだ空です。「＋ 追加」から登録できます。</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(w => {
+        const votes = w.votes || { mikio: false, ruka: false };
+        const myVoted = !!votes[me];
+        const partnerVoted = !!votes[partner];
+        const bothVoted = myVoted && partnerVoted;
+        const linkInfo = getLinkBadgeInfo(w.url);
+
+        return `
+          <div class="wish-card ${bothVoted ? 'both-loved' : ''}">
+            <div class="wish-top">
+              <h3 class="wish-title">${w.author === 'ruka' ? '🐬' : '🐿️'} ${escapeHtml(w.title)}</h3>
+              <span style="color:#f59e0b; font-size:0.85rem; white-space:nowrap;">${'★'.repeat(w.stars || 3)}</span>
+            </div>
+
+            <div class="reaction-row">
+              <button type="button" class="vote-btn ${myVoted ? 'voted' : ''}" onclick="toggleWishVote('${w.id}')">
+                ${myEmoji} ${myVoted ? '行きたい！❤️' : '行きたい！🤍'}
+              </button>
+              <span class="partner-vote-badge ${partnerVoted ? 'voted' : ''}">
+                ${partnerEmoji} ${partnerVoted ? '行きたい！❤️' : '未リアクション'}
+              </span>
+              ${bothVoted ? `<span class="match-heart-badge">💕 ふたり一致！</span>` : ''}
+            </div>
+
+            <div class="badge-row">
+              <span class="tag">${escapeHtml(w.category)}</span>
+              ${w.season && w.season !== 'いつでもOK' ? `<span class="tag tag-season">🗓️ ${escapeHtml(w.season)}</span>` : ''}
+              ${w.targetMonth ? `<span class="tag tag-season">目標: ${escapeHtml(w.targetMonth)}</span>` : ''}
+              ${w.scheduledDate ? `<span class="tag tag-scheduled" onclick="jumpToCalendarDate('${w.scheduledDate}')">📅 ${w.scheduledDate} 予定済</span>` : ''}
+              ${(w.moods || []).map(m => `<span class="tag">${escapeHtml(m)}</span>`).join('')}
+            </div>
+
+            ${linkInfo ? `<div><a href="${escapeHtml(linkInfo.url)}" target="_blank" rel="noopener noreferrer" class="spot-link-btn">${linkInfo.label}</a></div>` : ''}
+            ${w.memo ? `<div class="wish-memo">${escapeHtml(w.memo)}</div>` : ''}
+
+            <div class="wish-actions">
+              <button type="button" class="btn btn-sm btn-primary" onclick="openCompleteModal('${w.id}')">✅ 達成</button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="scheduleFromWish('${w.id}')">📅 日程を決める</button>
+              <button type="button" class="btn btn-sm btn-ghost" onclick="pinWish('${w.id}')">📌</button>
+              <button type="button" class="btn btn-sm btn-ghost" onclick="openWishModal('${w.id}')">✏️ 編集</button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteWish('${w.id}')">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ===========================
+       ルーレット（1: リスト選択 ＋ 3: その場追加・プリセット）
+       =========================== */
+    let rouletteInstantItems = [];
+    let rouletteCheckedIds = new Set();
+
+    function getAllRouletteEntries() {
+      const instants = rouletteInstantItems.map(item => ({
+        id: item.id,
+        title: item.title,
+        author: currentUser || 'mikio',
+        isInstant: true
+      }));
+      const wishes = (appState.wishes || []).filter(w => !w.done).map(w => ({
+        id: 'wish_' + w.id,
+        rawWishId: w.id,
+        title: w.title,
+        author: w.author,
+        isInstant: false
+      }));
+      return [...instants, ...wishes];
+    }
+
+    function openRouletteModal() {
+      document.getElementById('rouletteResultBox').style.display = 'none';
+      const all = getAllRouletteEntries();
+      const validIds = new Set(all.map(e => e.id));
+      rouletteCheckedIds = new Set([...rouletteCheckedIds].filter(id => validIds.has(id)));
+      if (rouletteCheckedIds.size === 0 && all.length > 0) {
+        all.forEach(e => rouletteCheckedIds.add(e.id));
+      }
+      openModal('rouletteModal');
+      renderRouletteChecklist();
+      drawRouletteWheel();
+    }
+
+    function renderRouletteChecklist() {
+      const box = document.getElementById('rCheckList');
+      const entries = getAllRouletteEntries();
+      if (entries.length === 0) {
+        box.innerHTML = `<div style="padding:10px; text-align:center; font-size:0.78rem; color:var(--muted);">候補がありません。上の入力欄やプリセットから追加できます。</div>`;
+      } else {
+        box.innerHTML = entries.map(e => {
+          const checked = rouletteCheckedIds.has(e.id) ? 'checked' : '';
+          const icon = e.isInstant ? '✨' : (e.author === 'ruka' ? '🐬' : '🐿️');
+          return `
+            <div class="r-check-row">
+              <label class="r-check-label">
+                <input type="checkbox" ${checked} onchange="toggleRouletteCheck('${e.id}', this.checked)" />
+                <span class="r-check-text">${icon} ${escapeHtml(e.title)}</span>
+                <span class="r-origin-tag ${e.isInstant ? 'instant' : ''}">${e.isInstant ? 'その場追加' : 'リスト'}</span>
+              </label>
+              ${e.isInstant ? `<button type="button" class="btn btn-xs btn-ghost" onclick="removeRouletteInstant('${e.id}')" title="削除">✕</button>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+      syncRoulettePresetChips();
+      updateRouletteSelectedCount();
+    }
+
+    function syncRoulettePresetChips() {
+      const activeSet = new Set(rouletteInstantItems.map(i => i.title));
+      document.querySelectorAll('#rPresetRow .r-preset-chip').forEach(btn => {
+        btn.classList.toggle('selected', activeSet.has(btn.dataset.label));
+      });
+    }
+
+    function updateRouletteSelectedCount() {
+      const count = getAllRouletteEntries().filter(e => rouletteCheckedIds.has(e.id)).length;
+      document.getElementById('rSelectedCountLabel').textContent = `☑️ ルーレット候補を選択（${count}件）`;
+    }
+
+    function toggleRouletteCheck(id, isChecked) {
+      if (isChecked) rouletteCheckedIds.add(id);
+      else rouletteCheckedIds.delete(id);
+      updateRouletteSelectedCount();
+      drawRouletteWheel();
+    }
+
+    function addRouletteInstant(customLabel = null) {
+      const input = document.getElementById('rInstantInput');
+      const title = (customLabel !== null ? customLabel : input.value).trim();
+      if (!title) return;
+
+      const existing = rouletteInstantItems.find(i => i.title === title);
+      if (existing) {
+        rouletteCheckedIds.add(existing.id);
+      } else {
+        const id = 'inst_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        rouletteInstantItems.unshift({ id, title });
+        rouletteCheckedIds.add(id);
+      }
+      if (customLabel === null) {
+        input.value = '';
+        input.focus();
+      }
+      renderRouletteChecklist();
+      drawRouletteWheel();
+    }
+
+    function toggleRoulettePreset(btn) {
+      const label = btn.dataset.label;
+      const found = rouletteInstantItems.find(i => i.title === label);
+      if (found) {
+        removeRouletteInstant(found.id);
+      } else {
+        addRouletteInstant(label);
+      }
+    }
+
+    function removeRouletteInstant(id) {
+      rouletteInstantItems = rouletteInstantItems.filter(i => i.id !== id);
+      rouletteCheckedIds.delete(id);
+      renderRouletteChecklist();
+      drawRouletteWheel();
+    }
+
+    function selectAllRouletteItems() {
+      getAllRouletteEntries().forEach(e => rouletteCheckedIds.add(e.id));
+      renderRouletteChecklist();
+      drawRouletteWheel();
+    }
+
+    function clearAllRouletteItems() {
+      rouletteCheckedIds.clear();
+      renderRouletteChecklist();
+      drawRouletteWheel();
+    }
+
+    function drawRouletteWheel() {
+      wheelCandidates = getAllRouletteEntries().filter(e => rouletteCheckedIds.has(e.id));
+
+      const canvas = document.getElementById('rouletteCanvas');
+      const ctx = canvas.getContext('2d');
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = cx - 8;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (wheelCandidates.length === 0) {
+        ctx.fillStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('候補にチェックを入れてね', cx, cy);
+        return;
+      }
+
+      const palette = ['#99f6e4', '#fef08a', '#fbcfe8', '#bae6fd', '#ddd6fe', '#fed7aa'];
+      const sliceAngle = (Math.PI * 2) / wheelCandidates.length;
+
+      wheelCandidates.forEach((item, i) => {
+        const start = currentWheelAngle + i * sliceAngle;
+        const end = start + sliceAngle;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + sliceAngle / 2);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'right';
+        const label = item.title.length > 9 ? item.title.slice(0, 9) + '…' : item.title;
+        ctx.fillText(label, r - 14, 4);
+        ctx.restore();
+      });
+    }
+
+    function showRouletteWinnerUI(winner) {
+      const icon = winner.isInstant ? '✨' : (winner.author === 'ruka' ? '🐬' : '🐿️');
+      document.getElementById('rouletteWinnerTitle').textContent = `${icon} ${winner.title}`;
+      document.getElementById('rPinBtn').style.display = winner.isInstant ? 'none' : 'inline-flex';
+      document.getElementById('rSaveWishBtn').style.display = winner.isInstant ? 'inline-flex' : 'none';
+      document.getElementById('rouletteResultBox').style.display = 'block';
+    }
+
+    function spinRoulette() {
+      if (isSpinning) return;
+      if (wheelCandidates.length === 0) {
+        alert('ルーレットに入れる候補を1つ以上選んでください');
+        return;
+      }
+      if (wheelCandidates.length === 1) {
+        lastWinnerWish = wheelCandidates[0];
+        showRouletteWinnerUI(lastWinnerWish);
+        return;
+      }
+      isSpinning = true;
+      document.getElementById('rouletteResultBox').style.display = 'none';
+
+      const spinDuration = 3200;
+      const extraRotation = (Math.PI * 2) * (6 + Math.random() * 4);
+      const startAngle = currentWheelAngle;
+      const startTime = performance.now();
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / spinDuration, 1);
+        const easeOut = 1 - Math.pow(1 - t, 3);
+        currentWheelAngle = startAngle + extraRotation * easeOut;
+        drawRouletteWheel();
+
+        if (t < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          isSpinning = false;
+          const sliceAngle = (Math.PI * 2) / wheelCandidates.length;
+          const normalized = ((-Math.PI / 2 - currentWheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+          const winIdx = Math.floor(normalized / sliceAngle) % wheelCandidates.length;
+          lastWinnerWish = wheelCandidates[winIdx];
+          showRouletteWinnerUI(lastWinnerWish);
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function pinWinnerWish() {
+      if (!lastWinnerWish || lastWinnerWish.isInstant) return;
+      pinWish(lastWinnerWish.rawWishId);
+      closeModal('rouletteModal');
+    }
+
+    function saveInstantWinnerToWish() {
+      if (!lastWinnerWish || !lastWinnerWish.isInstant) return;
+      const author = currentUser || 'mikio';
+      const newWish = {
+        id: 'w_' + Date.now(),
+        author,
+        createdAt: Date.now(),
+        done: false,
+        scheduledDate: '',
+        votes: {
+          mikio: author === 'mikio',
+          ruka: author === 'ruka'
+        },
+        title: lastWinnerWish.title,
+        url: '',
+        category: 'お出かけ・旅行',
+        stars: 4,
+        season: 'いつでもOK',
+        targetMonth: '',
+        moods: [],
+        memo: ''
+      };
+      appState.wishes.unshift(newWish);
+      persistState();
+      renderAll();
+      alert(`「${lastWinnerWish.title}」をやりたいことリストに追加しました！`);
+    }
+
+    function scheduleWinnerWish() {
+      if (!lastWinnerWish) return;
+      const winner = lastWinnerWish;
+      closeModal('rouletteModal');
+      if (winner.isInstant) {
+        openEventModal(null, {
+          title: winner.title,
+          date: selectedDateStr,
+          members: 'both'
+        });
+      } else {
+        scheduleFromWish(winner.rawWishId);
+      }
+    }
+
+    /* ===========================
+       カレンダー＆柔軟スケジュール設定
+       =========================== */
+    function setScheduleMode(mode) {
+      currentScheduleMode = mode;
+      document.querySelectorAll('#scheduleModeSelector .mode-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+
+      const singleRow = document.getElementById('singleDateRow');
+      const multiRow = document.getElementById('multiDateRow');
+      const timeRow = document.getElementById('timeRangeRow');
+      const hintEl = document.getElementById('modeHintText');
+      const startLabel = document.getElementById('eStartTimeLabel');
+      const endLabel = document.getElementById('eEndTimeLabel');
+
+      if (mode === 'timed') {
+        singleRow.style.display = 'block';
+        multiRow.style.display = 'none';
+        timeRow.style.display = 'grid';
+        startLabel.textContent = '開始時間（任意）';
+        endLabel.textContent = '終了時間（任意）';
+        hintEl.textContent = '例：16:00 〜 21:30（開始だけ・終了だけの入力もOK）';
+      } else if (mode === 'allday') {
+        singleRow.style.display = 'block';
+        multiRow.style.display = 'none';
+        timeRow.style.display = 'none';
+        hintEl.textContent = '1日丸ごとの予定（旅行・記念日・イベントなど）として「終日」表示されます';
+      } else if (mode === 'notime') {
+        singleRow.style.display = 'block';
+        multiRow.style.display = 'none';
+        timeRow.style.display = 'none';
+        hintEl.textContent = '時間は未定・指定なしで日付だけ押さえておく予定です';
+      } else if (mode === 'multiday') {
+        singleRow.style.display = 'none';
+        multiRow.style.display = 'grid';
+        timeRow.style.display = 'grid';
+        startLabel.textContent = '初日の開始時間（任意）';
+        endLabel.textContent = '最終日の終了時間（任意）';
+        const sVal = document.getElementById('eStartDate').value || document.getElementById('eDate').value || selectedDateStr;
+        document.getElementById('eStartDate').value = sVal;
+        const eEl = document.getElementById('eEndDate');
+        if (!eEl.value || eEl.value < sVal) {
+          eEl.value = addDaysStr(sVal, 1);
+        }
+        hintEl.textContent = '開始日〜終了日の全日程に予定が表示されます（時間入力は任意）';
+      }
+      applyAutoColorRule();
+    }
+
+    function onStartDateChange() {
+      const val = document.getElementById('eDate').value;
+      if (val) {
+        document.getElementById('eStartDate').value = val;
+        const endEl = document.getElementById('eEndDate');
+        if (!endEl.value || endEl.value < val) {
+          endEl.value = val;
+        }
+      }
+      applyAutoColorRule();
+    }
+
+    function onMultiStartDateChange() {
+      const val = document.getElementById('eStartDate').value;
+      if (val) {
+        document.getElementById('eDate').value = val;
+        const endEl = document.getElementById('eEndDate');
+        if (!endEl.value || endEl.value < val) {
+          endEl.value = addDaysStr(val, 1);
+        }
+      }
+      applyAutoColorRule();
+    }
+
+    function addDaysStr(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + days);
+      return toDateStr(dt);
+    }
+
+    function changeMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    }
+
+    function jumpToCalendarDate(dateStr) {
+      selectedDateStr = dateStr;
+      const [y, m] = dateStr.split('-').map(Number);
+      calYear = y;
+      calMonth = m - 1;
+      switchView('view-calendar');
+    }
+
+    function renderCalendar() {
+      document.getElementById('calMonthTitle').textContent = `${calYear}年 ${calMonth + 1}月`;
+      const grid = document.getElementById('calGrid');
+      let html = DOW_NAMES.map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const todayStr = toDateStr(new Date());
+
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="cal-cell other-month"></div>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const rawDayEvents = appState.events.filter(ev => isEventOnDate(ev, dateStr));
+        const dayEvents = sortEventsForDay(rawDayEvents, dateStr);
+        const isToday = dateStr === todayStr;
+        const isSelected = dateStr === selectedDateStr;
+        html += `
+          <div class="cal-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected-day' : ''}" onclick="selectCalendarDay('${dateStr}')">
+            <div class="cal-day-num">${d}</div>
+            ${dayEvents.slice(0, 3).map(ev => `<div class="cal-event-pill" style="background:${ev.color || '#fef08a'};">${escapeHtml(getCalendarCellLabel(ev, dateStr))}</div>`).join('')}
+            ${dayEvents.length > 3 ? `<div style="font-size:0.6rem; color:var(--muted); font-weight:700;">+${dayEvents.length - 3}件</div>` : ''}
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+      renderSelectedDayEvents();
+    }
+
+    function selectCalendarDay(dateStr) {
+      selectedDateStr = dateStr;
+      renderCalendar();
+    }
+
+    function renderSelectedDayEvents() {
+      const box = document.getElementById('selectedDayEvents');
+      const rawList = appState.events.filter(ev => isEventOnDate(ev, selectedDateStr));
+      const list = sortEventsForDay(rawList, selectedDateStr);
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong>📌 ${selectedDateStr} の予定（${list.length}件）</strong>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="openEventModal(null, { date: '${selectedDateStr}' })">＋ この日に追加</button>
+        </div>
+        ${list.length === 0 ? `<div class="empty-state" style="padding:18px;">この日の予定はありません</div>` : list.map(ev => {
+          const linkInfo = getLinkBadgeInfo(ev.url);
+          const schedBadge = getEventScheduleBadge(ev, selectedDateStr);
+          return `
+            <div class="wish-card" style="border-left: 6px solid ${ev.color || '#fef08a'};">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+                <strong style="font-size:0.96rem;">${ev.members === 'both' ? '🐿️＆🐬' : ev.members === 'ruka' ? '🐬' : '🐿️'} ${escapeHtml(ev.title)}</strong>
+                <span class="time-badge ${schedBadge.cls}">${escapeHtml(schedBadge.text)}</span>
+              </div>
+              ${isCountdownTarget(ev) ? `<div style="margin-top:6px;"><span class="tag" style="background:#fff1f2; color:#be123c; border-color:#fecdd3;">⏳ カウントダウン対象</span></div>` : ''}
+              ${linkInfo ? `<div style="margin-top:8px;"><a href="${escapeHtml(linkInfo.url)}" target="_blank" rel="noopener noreferrer" class="spot-link-btn" style="margin-bottom:0;">${linkInfo.label}</a></div>` : ''}
+              ${ev.memo ? `<div class="wish-memo" style="margin-top:6px; margin-bottom:6px;">${escapeHtml(ev.memo)}</div>` : ''}
+              <div style="margin-top:8px;">
+                <button type="button" class="btn btn-sm btn-ghost" onclick="openEventModal('${ev.id}')">✏️ 編集</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function renderColorPalette() {
+      const box = document.getElementById('colorPalette');
+      box.innerHTML = EVENT_COLORS.map(c => `
+        <button type="button" onclick="selectManualColor('${c.hex}', true)" style="width:30px; height:30px; border-radius:50%; background:${c.hex}; border:${selectedEventColor === c.hex ? '3px solid #0f766e' : '1px solid #cbd5e1'}; cursor:pointer;"></button>
+      `).join('');
+      const picker = document.getElementById('eCustomColor');
+      if (picker && /^#[0-9a-fA-F]{6}$/.test(selectedEventColor)) {
+        picker.value = selectedEventColor;
+      }
+    }
+
+    function selectManualColor(hex, isManual = false) {
+      selectedEventColor = hex;
+      if (isManual) {
+        isManualColorOverridden = true;
+        document.getElementById('matchedRuleHint').textContent = '手動選択中';
+      }
+      renderColorPalette();
+    }
+
+    function evaluateColorRules(title, members, dateStr) {
+      let dow = null;
+      if (dateStr) {
+        const parts = dateStr.split('-').map(Number);
+        if (parts.length === 3) {
+          dow = new Date(parts[0], parts[1] - 1, parts[2]).getDay();
+        }
+      }
+      const lowerTitle = String(title || '').toLowerCase();
+
+      for (const r of (appState.colorRules || [])) {
+        if (r.enabled === false) continue;
+
+        if (r.member && r.member !== 'any' && r.member !== members) continue;
+
+        if (Array.isArray(r.dows) && r.dows.length > 0) {
+          if (dow === null || !r.dows.includes(dow)) continue;
+        }
+
+        const kws = (r.keywords || []).map(k => k.trim().toLowerCase()).filter(Boolean);
+        if (kws.length > 0) {
+          const matched = r.matchMode === 'AND'
+            ? kws.every(k => lowerTitle.includes(k))
+            : kws.some(k => lowerTitle.includes(k));
+          if (!matched) continue;
+        }
+
+        return r;
+      }
+      return null;
+    }
+
+    function applyAutoColorRule() {
+      const title = document.getElementById('eTitle').value;
+      if (!editingEventId && /記念日|誕生日|旅行|ディズニー|アニバーサリー/.test(title)) {
+        document.getElementById('eCountdown').checked = true;
+      }
+      if (isManualColorOverridden) return;
+      const members = document.getElementById('eMembers').value;
+      const dateStr = currentScheduleMode === 'multiday'
+        ? document.getElementById('eStartDate').value
+        : document.getElementById('eDate').value;
+
+      const matchedRule = evaluateColorRules(title, members, dateStr);
+      const hintEl = document.getElementById('matchedRuleHint');
+
+      if (matchedRule) {
+        selectedEventColor = matchedRule.color;
+        hintEl.textContent = `自動判定: ${formatRuleSummary(matchedRule)}`;
+      } else {
+        selectedEventColor = members === 'both' ? '#fef08a' : members === 'mikio' ? '#bbf7d0' : '#bae6fd';
+        hintEl.textContent = 'デフォルト色';
+      }
+      renderColorPalette();
+    }
+
+    let pendingLinkedWishId = null;
+
+    function openEventModal(eventId = null, preset = {}) {
+      editingEventId = eventId;
+      pendingLinkedWishId = preset.linkedWishId || null;
+      isManualColorOverridden = false;
+      const delBtn = document.getElementById('deleteEventBtn');
+
+      if (eventId) {
+        const rawEv = appState.events.find(item => item.id === eventId);
+        if (!rawEv) return;
+        const ev = normalizeEvent(rawEv);
+        document.getElementById('eventModalTitle').textContent = '✏️ 予定を編集';
+        document.getElementById('eTitle').value = ev.title;
+        document.getElementById('eDate').value = ev.startDate;
+        document.getElementById('eStartDate').value = ev.startDate;
+        document.getElementById('eEndDate').value = ev.endDate;
+        document.getElementById('eStartTime').value = ev.startTime || '';
+        document.getElementById('eEndTime').value = ev.endTime || '';
+        document.getElementById('eMembers').value = ev.members || 'both';
+        document.getElementById('eCountdown').checked = isCountdownTarget(ev);
+        document.getElementById('eUrl').value = ev.url || '';
+        document.getElementById('eMemo').value = ev.memo || '';
+        selectedEventColor = ev.color || '#fef08a';
+        isManualColorOverridden = true;
+        setScheduleMode(ev.scheduleType);
+        document.getElementById('matchedRuleHint').textContent = '保存済みの色';
+        delBtn.style.display = 'inline-flex';
+      } else {
+        const baseDate = preset.date || selectedDateStr;
+        document.getElementById('eventModalTitle').textContent = '📅 予定を追加';
+        document.getElementById('eTitle').value = preset.title || '';
+        document.getElementById('eDate').value = baseDate;
+        document.getElementById('eStartDate').value = baseDate;
+        document.getElementById('eEndDate').value = addDaysStr(baseDate, 1);
+        document.getElementById('eStartTime').value = '';
+        document.getElementById('eEndTime').value = '';
+        document.getElementById('eMembers').value = preset.members || 'both';
+        document.getElementById('eCountdown').checked = !!(preset.linkedWishId || /記念日|誕生日|旅行|ディズニー|アニバーサリー/.test(preset.title || ''));
+        document.getElementById('eUrl').value = preset.url || '';
+        document.getElementById('eMemo').value = preset.memo || '';
+        delBtn.style.display = 'none';
+        setScheduleMode('timed');
+        applyAutoColorRule();
+      }
+      renderColorPalette();
+      openModal('eventModal');
+    }
+
+    function saveCalendarEvent() {
+      const title = document.getElementById('eTitle').value.trim();
+      if (!title) {
+        alert('タイトルを入力してください');
+        return;
+      }
+
+      let startDate = '';
+      let endDate = '';
+      let startTime = '';
+      let endTime = '';
+      let scheduleType = currentScheduleMode;
+
+      if (scheduleType === 'multiday') {
+        startDate = document.getElementById('eStartDate').value;
+        endDate = document.getElementById('eEndDate').value;
+        if (!startDate || !endDate) {
+          alert('開始日と終了日を入力してください');
+          return;
+        }
+        if (endDate < startDate) {
+          alert('終了日は開始日以降の日付を指定してください');
+          return;
+        }
+        startTime = document.getElementById('eStartTime').value;
+        endTime = document.getElementById('eEndTime').value;
+      } else {
+        startDate = document.getElementById('eDate').value;
+        if (!startDate) {
+          alert('日付を入力してください');
+          return;
+        }
+        endDate = startDate;
+        if (scheduleType === 'timed') {
+          startTime = document.getElementById('eStartTime').value;
+          endTime = document.getElementById('eEndTime').value;
+          if (!startTime && !endTime) {
+            scheduleType = 'notime';
+          }
+        }
+      }
+
+      const evData = {
+        title,
+        date: startDate,
+        startDate,
+        endDate,
+        scheduleType,
+        startTime,
+        endTime,
+        time: formatTimeRange(startTime, endTime),
+        members: document.getElementById('eMembers').value,
+        showCountdown: document.getElementById('eCountdown').checked,
+        url: document.getElementById('eUrl').value.trim(),
+        color: selectedEventColor,
+        memo: document.getElementById('eMemo').value.trim()
+      };
+
+      if (editingEventId) {
+        const idx = appState.events.findIndex(e => e.id === editingEventId);
+        if (idx !== -1) appState.events[idx] = { ...appState.events[idx], ...evData };
+      } else {
+        appState.events.push({ id: 'ev_' + Date.now(), ...evData });
+        if (pendingLinkedWishId) {
+          const w = appState.wishes.find(item => item.id === pendingLinkedWishId);
+          if (w) w.scheduledDate = startDate;
+        }
+      }
+      selectedDateStr = startDate;
+      const [sy, sm] = startDate.split('-').map(Number);
+      calYear = sy;
+      calMonth = sm - 1;
+      persistState();
+      renderAll();
+      closeModal('eventModal');
+    }
+
+    function deleteCalendarEvent() {
+      if (!editingEventId || !confirm('この予定を削除しますか？')) return;
+      appState.events = appState.events.filter(e => e.id !== editingEventId);
+      persistState();
+      renderAll();
+      closeModal('eventModal');
+    }
+
+    /* ===========================
+       アルバム
+       =========================== */
+    function renderAlbum() {
+      const doneList = appState.wishes.filter(w => w.done).sort((a, b) => (b.doneDate || '').localeCompare(a.doneDate || ''));
+      const curYear = String(new Date().getFullYear());
+      const yearCount = doneList.filter(w => (w.doneDate || '').startsWith(curYear)).length;
+      const avgStar = doneList.length ? (doneList.reduce((acc, w) => acc + (w.stars || 3), 0) / doneList.length).toFixed(1) : '-';
+
+      document.getElementById('statTotalDone').textContent = doneList.length;
+      document.getElementById('statYearDone').textContent = yearCount;
+      document.getElementById('statAvgStar').textContent = avgStar;
+
+      const container = document.getElementById('albumContainer');
+      if (doneList.length === 0) {
+        container.innerHTML = `<div class="empty-state">達成済みの思い出はまだありません。</div>`;
+        return;
+      }
+
+      container.innerHTML = doneList.map(w => {
+        const linkInfo = getLinkBadgeInfo(w.url);
+        return `
+          <div class="wish-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.76rem; font-weight:800; color:var(--mint-600);">🎉 ${escapeHtml(w.doneDate || '')} 達成</span>
+              <span style="color:#f59e0b; font-size:0.8rem;">${'★'.repeat(w.stars || 3)}</span>
+            </div>
+            <h3 class="wish-title" style="margin-top:4px;">${escapeHtml(w.title)}</h3>
+            ${linkInfo ? `<div style="margin-top:6px;"><a href="${escapeHtml(linkInfo.url)}" target="_blank" rel="noopener noreferrer" class="spot-link-btn">${linkInfo.label}</a></div>` : ''}
+            ${w.doneNote ? `<div class="wish-memo">${escapeHtml(w.doneNote)}</div>` : ''}
+            ${w.photo ? `<img src="${w.photo}" style="width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin-bottom:8px;" />` : ''}
+            <div class="wish-actions">
+              <button type="button" class="btn btn-sm btn-ghost" onclick="openWishModal('${w.id}')">✏️ 思い出を編集</button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteWish('${w.id}')">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ===========================
+       柔軟な自動色分けルール管理
+       =========================== */
+    document.querySelectorAll('#ruleDowSelector .dow-pill').forEach(btn => {
+      btn.addEventListener('click', () => btn.classList.toggle('active'));
+    });
+
+    function formatRuleSummary(r) {
+      const parts = [];
+      if (r.keywords && r.keywords.length > 0) {
+        const joiner = r.matchMode === 'AND' ? ' ＋ ' : ' / ';
+        parts.push(`「${r.keywords.join(joiner)}」`);
+      }
+      if (r.member === 'both') parts.push('🐿️＆🐬');
+      else if (r.member === 'mikio') parts.push('🐿️のみ');
+      else if (r.member === 'ruka') parts.push('🐬のみ');
+
+      if (r.dows && r.dows.length > 0) {
+        parts.push(`${r.dows.map(d => DOW_NAMES[d]).join('・')}曜`);
+      }
+      return parts.length > 0 ? parts.join(' × ') : 'すべての予定';
+    }
+
+    function openSettingsModal() {
+      resetRuleBuilder();
+      renderColorRules();
+      document.getElementById('settingPinInput').value = (appState.pins && appState.pins[currentUser]) || '';
+      openModal('settingsModal');
+    }
+
+    function renderColorRules() {
+      const box = document.getElementById('colorRulesList');
+      const rules = appState.colorRules || [];
+      if (rules.length === 0) {
+        box.innerHTML = `<div style="font-size:0.8rem; color:var(--muted); padding:8px 0;">ルールが登録されていません。下のフォームから追加できます。</div>`;
+        return;
+      }
+
+      box.innerHTML = rules.map((r, idx) => `
+        <div class="rule-item ${r.enabled === false ? 'disabled' : ''}">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+            <input type="checkbox" ${r.enabled !== false ? 'checked' : ''} onchange="toggleRuleEnabled(${idx})" title="有効/無効" />
+            <span style="display:inline-block; width:16px; height:16px; border-radius:50%; background:${r.color}; border:1px solid #cbd5e1; flex-shrink:0;"></span>
+            <span style="font-size:0.8rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(formatRuleSummary(r))}</span>
+          </div>
+          <div style="display:flex; gap:3px; flex-shrink:0;">
+            <button type="button" class="btn btn-xs btn-ghost" onclick="moveColorRule(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="btn btn-xs btn-ghost" onclick="moveColorRule(${idx}, 1)" ${idx === rules.length - 1 ? 'disabled' : ''}>↓</button>
+            <button type="button" class="btn btn-xs btn-secondary" onclick="editColorRule('${r.id}')">編集</button>
+            <button type="button" class="btn btn-xs btn-danger" onclick="removeColorRule(${idx})">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editColorRule(id) {
+      const r = (appState.colorRules || []).find(item => item.id === id);
+      if (!r) return;
+      editingRuleId = id;
+      document.getElementById('ruleBuilderHeader').textContent = '✏️ ルールを編集中';
+      document.getElementById('saveRuleBtn').textContent = '変更を保存';
+      document.getElementById('cancelRuleEditBtn').style.display = 'inline-flex';
+
+      document.getElementById('ruleKeywords').value = (r.keywords || []).join(', ');
+      document.getElementById('ruleMatchMode').value = r.matchMode || 'OR';
+      document.getElementById('ruleMember').value = r.member || 'any';
+      document.getElementById('ruleColorPicker').value = r.color || '#fef08a';
+
+      document.querySelectorAll('#ruleDowSelector .dow-pill').forEach(btn => {
+        const d = Number(btn.dataset.dow);
+        btn.classList.toggle('active', (r.dows || []).includes(d));
+      });
+    }
+
+    function resetRuleBuilder() {
+      editingRuleId = null;
+      document.getElementById('ruleBuilderHeader').textContent = '＋ 新しい自動色分けルールを作成';
+      document.getElementById('saveRuleBtn').textContent = 'ルールを追加';
+      document.getElementById('cancelRuleEditBtn').style.display = 'none';
+      document.getElementById('ruleKeywords').value = '';
+      document.getElementById('ruleMatchMode').value = 'OR';
+      document.getElementById('ruleMember').value = 'any';
+      document.getElementById('ruleColorPreset').value = '#fef08a';
+      document.getElementById('ruleColorPicker').value = '#fef08a';
+      document.querySelectorAll('#ruleDowSelector .dow-pill').forEach(btn => btn.classList.remove('active'));
+    }
+
+    function saveColorRule() {
+      const rawKw = document.getElementById('ruleKeywords').value;
+      const keywords = rawKw.split(/[,、]/).map(s => s.trim()).filter(Boolean);
+      const matchMode = document.getElementById('ruleMatchMode').value;
+      const member = document.getElementById('ruleMember').value;
+      const color = document.getElementById('ruleColorPicker').value;
+      const dows = Array.from(document.querySelectorAll('#ruleDowSelector .dow-pill.active')).map(b => Number(b.dataset.dow));
+
+      if (keywords.length === 0 && member === 'any' && dows.length === 0) {
+        alert('キーワード・メンバー・曜日のいずれか1つ以上を指定してください。');
+        return;
+      }
+
+      if (editingRuleId) {
+        const idx = appState.colorRules.findIndex(r => r.id === editingRuleId);
+        if (idx !== -1) {
+          appState.colorRules[idx] = {
+            ...appState.colorRules[idx],
+            keywords,
+            matchMode,
+            member,
+            dows,
+            color
+          };
+        }
+      } else {
+        appState.colorRules.unshift({
+          id: 'r_' + Date.now(),
+          enabled: true,
+          keywords,
+          matchMode,
+          member,
+          dows,
+          color
+        });
+      }
+
+      persistState();
+      resetRuleBuilder();
+      renderColorRules();
+    }
+
+    function toggleRuleEnabled(idx) {
+      appState.colorRules[idx].enabled = !(appState.colorRules[idx].enabled !== false);
+      persistState();
+      renderColorRules();
+    }
+
+    function moveColorRule(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= appState.colorRules.length) return;
+      const temp = appState.colorRules[idx];
+      appState.colorRules[idx] = appState.colorRules[target];
+      appState.colorRules[target] = temp;
+      persistState();
+      renderColorRules();
+    }
+
+    function removeColorRule(idx) {
+      appState.colorRules.splice(idx, 1);
+      persistState();
+      renderColorRules();
+    }
+
+    function saveUserPin() {
+      const val = document.getElementById('settingPinInput').value.trim();
+      if (val && !/^\d{4}$/.test(val)) {
+        alert('4桁の数字で入力してください');
+        return;
+      }
+      if (!appState.pins) appState.pins = { mikio: '', ruka: '' };
+      appState.pins[currentUser] = val;
+      persistState();
+      alert(val ? 'パスコードを保存しました' : 'パスコードを解除しました');
+    }
+
+    function renderAll() {
+      renderCountdowns();
+      renderWishes();
+      renderCalendar();
+      renderAlbum();
+    }
+
+    function toDateStr(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
