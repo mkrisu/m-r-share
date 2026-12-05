@@ -511,9 +511,45 @@
       outline: 2px solid var(--mint-700);
       background: #f0fdf9;
     }
+    .cal-day-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      min-width: 0;
+    }
     .cal-day-num {
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       font-weight: 800;
+      line-height: 1.2;
+    }
+    .cal-day-num.sat,
+    .cal-dow.sat {
+      color: #2563eb;
+    }
+    .cal-day-num.sun,
+    .cal-day-num.holiday,
+    .cal-dow.sun {
+      color: #e11d48;
+    }
+    .cal-holiday-name {
+      font-size: 0.54rem;
+      font-weight: 800;
+      color: #e11d48;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.1;
+      max-width: 100%;
+    }
+    .cal-cell.is-holiday {
+      background: #fff8f9;
+    }
+    .cal-cell.is-sat {
+      background: #f8fbff;
+    }
+    .cal-event-pill.built-in-event {
+      border: 1px dashed rgba(190, 24, 93, 0.35);
     }
     .cal-event-pill {
       width: 100%;
@@ -586,6 +622,37 @@
       background: #f8fafc;
       color: #64748b;
       border: 1px dashed #cbd5e1;
+    }
+    .yearly-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fdf2f8;
+      color: #be185d;
+      border: 1px solid #fbcfe8;
+    }
+    .anniv-preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .anniv-preset-chip {
+      border: 1px solid #fbcfe8;
+      background: #fdf2f8;
+      color: #be185d;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .anniv-preset-chip:active {
+      background: #fce7f3;
     }
 
     .stats-grid {
@@ -1210,10 +1277,11 @@
         <button type="button" class="close-x" onclick="closeModal('eventModal')">✕</button>
       </div>
 
-      <div class="field">
+      <div class="field" style="margin-bottom:8px;">
         <label>予定タイトル</label>
         <input type="text" id="eTitle" placeholder="予定タイトルを入力" oninput="applyAutoColorRule()" />
       </div>
+
 
       <!-- 日程・時間タイプ選択 -->
       <div class="field" style="margin-bottom:8px;">
@@ -1258,6 +1326,13 @@
 
         <div id="modeHintText" style="font-size:0.74rem; color:var(--mint-700); font-weight:700; margin-top:6px;">
           例：16:00 〜 21:30（開始だけ・終了だけの入力もOK）
+        </div>
+        <div id="yearlyRepeatRow" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--mint-200); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <label style="display:inline-flex; align-items:center; gap:6px; font-weight:800; font-size:0.78rem; color:#be185d; cursor:pointer; margin:0;">
+            <input type="checkbox" id="eRepeatYearly" onchange="onYearlyToggle()" />
+            🔁 毎年この日に繰り返す（記念日・誕生日）
+          </label>
+          <span id="yearlyCountLabel" style="font-size:0.72rem; font-weight:800; color:#be185d;"></span>
         </div>
       </div>
 
@@ -1426,7 +1501,93 @@
 
     let appState = {
       wishes: [],
-      events: [],
+      events: [
+        {
+          id: 'ev_default_first_msg',
+          title: '💬 初めてメッセージした記念日',
+          date: '2026-11-05',
+          startDate: '2026-11-05',
+          endDate: '2026-11-05',
+          scheduleType: 'allday',
+          startTime: '',
+          endTime: '',
+          time: '',
+          members: 'both',
+          repeatYearly: true,
+          showCountdown: false,
+          url: '',
+          color: '#fbcfe8',
+          memo: '2026年11月5日 初めてのメッセージ'
+        },
+        {
+          id: 'ev_default_first_meet',
+          title: '✨ 初めて会った記念日',
+          date: '2026-11-15',
+          startDate: '2026-11-15',
+          endDate: '2026-11-15',
+          scheduleType: 'allday',
+          startTime: '',
+          endTime: '',
+          time: '',
+          members: 'both',
+          repeatYearly: true,
+          showCountdown: false,
+          url: '',
+          color: '#fbcfe8',
+          memo: '2026年11月15日 初対面'
+        },
+        {
+          id: 'ev_default_couple_anniv',
+          title: '💕 付き合った記念日',
+          date: '2026-11-29',
+          startDate: '2026-11-29',
+          endDate: '2026-11-29',
+          scheduleType: 'allday',
+          startTime: '',
+          endTime: '',
+          time: '',
+          members: 'both',
+          repeatYearly: true,
+          showCountdown: true,
+          url: '',
+          color: '#fbcfe8',
+          memo: '2026年11月29日 彼氏彼女になった記念日'
+        },
+        {
+          id: 'ev_default_bday_mikio',
+          title: '🎂 🐿️誕生日',
+          date: '1994-07-01',
+          startDate: '1994-07-01',
+          endDate: '1994-07-01',
+          scheduleType: 'allday',
+          startTime: '',
+          endTime: '',
+          time: '',
+          members: 'mikio',
+          repeatYearly: true,
+          showCountdown: true,
+          url: '',
+          color: '#fbcfe8',
+          memo: '1994年7月1日生まれ'
+        },
+        {
+          id: 'ev_default_bday_ruka',
+          title: '🎂 🐬誕生日',
+          date: '2000-03-17',
+          startDate: '2000-03-17',
+          endDate: '2000-03-17',
+          scheduleType: 'allday',
+          startTime: '',
+          endTime: '',
+          time: '',
+          members: 'ruka',
+          repeatYearly: true,
+          showCountdown: true,
+          url: '',
+          color: '#fbcfe8',
+          memo: '2000年3月17日生まれ'
+        }
+      ],
       pinnedWishId: null,
       pins: { mikio: '', ruka: '' },
       colorRules: [
@@ -1503,11 +1664,148 @@
     /* ===========================
        予定データ互換・正規化ヘルパー
        =========================== */
+    /* ===========================
+       日本の祝日判定＆毎年恒例イベント（クリスマス・バレンタイン・ホワイトデー）
+       =========================== */
+    const FIXED_HOLIDAYS = {
+      '01-01': '元日',
+      '02-11': '建国記念の日',
+      '02-23': '天皇誕生日',
+      '04-29': '昭和の日',
+      '05-03': '憲法記念日',
+      '05-04': 'みどりの日',
+      '05-05': 'こどもの日',
+      '08-11': '山の日',
+      '11-03': '文化の日',
+      '11-23': '勤労感謝の日'
+    };
+
+    const BUILTIN_SEASONAL_EVENTS = [
+      { monthDay: '02-14', title: '💝 バレンタイン', color: '#fbcfe8', memo: 'ハッピーバレンタイン！' },
+      { monthDay: '03-14', title: '🤍 ホワイトデー', color: '#e0f2fe', memo: 'ハッピーホワイトデー！' },
+      { monthDay: '06-12', title: '💕 恋人の日', color: '#fbcfe8', memo: '6月12日は恋人の日！' },
+      { monthDay: '07-07', title: '🎋 七夕', color: '#ddd6fe', memo: '織姫と彦星が会うロマンチックな日！' },
+      { monthDay: '11-22', title: '💑 いい夫婦の日', color: '#fde68a', memo: '11月22日はいい夫婦の日！' },
+      { monthDay: '12-24', title: '✨ クリスマスイブ', color: '#fecaca', memo: '素敵なクリスマスイブを！' },
+      { monthDay: '12-25', title: '🎄 クリスマス', color: '#fecaca', memo: 'メリークリスマス！' }
+    ];
+
+    const holidayCacheByYear = {};
+
+    function nthWeekdayOfMonth(year, month1to12, targetDow, nth) {
+      const firstDow = new Date(year, month1to12 - 1, 1).getDay();
+      const offset = (targetDow - firstDow + 7) % 7;
+      return 1 + offset + (nth - 1) * 7;
+    }
+
+    function calcVernalEquinoxDay(year) {
+      return Math.floor(20.8431 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+    }
+
+    function calcAutumnalEquinoxDay(year) {
+      return Math.floor(23.2488 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+    }
+
+    function getJapaneseHolidaysMap(year) {
+      if (holidayCacheByYear[year]) return holidayCacheByYear[year];
+      const map = {};
+      const pad = (n) => String(n).padStart(2, '0');
+      const key = (m, d) => `${year}-${pad(m)}-${pad(d)}`;
+
+      // 固定祝日
+      Object.entries(FIXED_HOLIDAYS).forEach(([md, name]) => {
+        map[`${year}-${md}`] = name;
+      });
+
+      // ハッピーマンデー（成人の日・海の日・敬老の日・スポーツの日）
+      map[key(1, nthWeekdayOfMonth(year, 1, 1, 2))] = '成人の日';
+      map[key(7, nthWeekdayOfMonth(year, 7, 1, 3))] = '海の日';
+      map[key(9, nthWeekdayOfMonth(year, 9, 1, 3))] = '敬老の日';
+      map[key(10, nthWeekdayOfMonth(year, 10, 1, 2))] = 'スポーツの日';
+
+      // 春分の日・秋分の日
+      map[key(3, calcVernalEquinoxDay(year))] = '春分の日';
+      map[key(9, calcAutumnalEquinoxDay(year))] = '秋分の日';
+
+      // 国民の休日（祝日に挟まれた平日：例 2026-09-22）
+      const sortedDates = Object.keys(map).sort();
+      for (let i = 0; i < sortedDates.length - 1; i++) {
+        const d1 = new Date(sortedDates[i] + 'T00:00:00');
+        const d2 = new Date(sortedDates[i + 1] + 'T00:00:00');
+        const diffDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+        if (diffDays === 2) {
+          const mid = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate() + 1);
+          const midStr = toDateStr(mid);
+          if (!map[midStr] && mid.getDay() !== 0) {
+            map[midStr] = '国民の休日';
+          }
+        }
+      }
+
+      // 振替休日（祝日が日曜にあたるとき、その日後においてその日に最も近い国民の祝日でない日）
+      const baseHolidays = { ...map };
+      Object.keys(baseHolidays).sort().forEach(hStr => {
+        const dt = new Date(hStr + 'T00:00:00');
+        if (dt.getDay() === 0) {
+          let cursor = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1);
+          while (map[toDateStr(cursor)]) {
+            cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
+          }
+          map[toDateStr(cursor)] = '振替休日';
+        }
+      });
+
+      holidayCacheByYear[year] = map;
+      return map;
+    }
+
+    function getJapaneseHolidayName(dateStr) {
+      if (!dateStr) return '';
+      const year = Number(dateStr.slice(0, 4));
+      if (!year) return '';
+      const map = getJapaneseHolidaysMap(year);
+      return map[dateStr] || '';
+    }
+
+    function getBuiltInSeasonalEventsForDate(dateStr, userEventsOnDay) {
+      if (!dateStr) return [];
+      const md = dateStr.slice(5);
+      return BUILTIN_SEASONAL_EVENTS
+        .filter(item => item.monthDay === md)
+        .filter(item => {
+          // ユーザーが同じ日にすでに同名の予定を登録している場合は重複表示しない
+          const coreName = item.title.replace(/^[^\w\u3040-\u30ff\u4e00-\u9faf]+/, '').trim();
+          return !userEventsOnDay.some(ev => {
+            const t = String(ev.title || '');
+            if (coreName === 'クリスマス' && t.includes('クリスマスイブ') && !t.replace('クリスマスイブ', '').includes('クリスマス')) {
+              return false;
+            }
+            return t.includes(coreName);
+          });
+        })
+        .map(item => ({
+          id: `builtin_${dateStr}_${item.monthDay}`,
+          title: item.title,
+          date: dateStr,
+          startDate: dateStr,
+          endDate: dateStr,
+          scheduleType: 'allday',
+          startTime: '',
+          endTime: '',
+          members: 'both',
+          repeatYearly: true,
+          isBuiltInSeasonal: true,
+          color: item.color,
+          memo: item.memo
+        }));
+    }
+
     function normalizeEvent(ev) {
       const startDate = ev.startDate || ev.date || '';
       const endDate = ev.endDate && ev.endDate >= startDate ? ev.endDate : startDate;
       const startTime = ev.startTime !== undefined ? ev.startTime : (ev.time || '');
       const endTime = ev.endTime || '';
+      const repeatYearly = !!ev.repeatYearly;
       let scheduleType = ev.scheduleType;
       if (!scheduleType) {
         if (endDate && startDate && endDate > startDate) {
@@ -1525,13 +1823,34 @@
         endDate,
         scheduleType,
         startTime,
-        endTime
+        endTime,
+        repeatYearly
+      };
+    }
+
+    function getYearlyOccurrenceInfo(ev, targetDateStr) {
+      const n = normalizeEvent(ev);
+      if (!n.repeatYearly || !n.startDate || !targetDateStr) return null;
+      const [sy, sm, sd] = n.startDate.split('-').map(Number);
+      const [ty, tm, td] = targetDateStr.split('-').map(Number);
+      if (ty < sy) return null;
+      // Handle Feb 29 on non-leap years -> Feb 28
+      const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+      const matchMonth = tm === sm;
+      const matchDay = (sm === 2 && sd === 29 && !isLeap(ty)) ? (td === 28) : (td === sd);
+      if (!matchMonth || !matchDay) return null;
+      return {
+        yearsElapsed: ty - sy,
+        baseYear: sy
       };
     }
 
     function isEventOnDate(ev, dateStr) {
       const n = normalizeEvent(ev);
       if (!n.startDate) return false;
+      if (n.repeatYearly) {
+        return getYearlyOccurrenceInfo(n, dateStr) !== null;
+      }
       return dateStr >= n.startDate && dateStr <= n.endDate;
     }
 
@@ -1578,7 +1897,15 @@
     }
 
     function getCalendarCellLabel(ev, dateStr) {
+      if (ev.isBuiltInSeasonal) {
+        return ev.title;
+      }
       const n = normalizeEvent(ev);
+      if (n.repeatYearly) {
+        const info = getYearlyOccurrenceInfo(n, dateStr);
+        const yrTag = info && info.yearsElapsed > 0 ? `(${info.yearsElapsed}周年) ` : '🔁';
+        return `${yrTag}${n.title}`;
+      }
       if (n.scheduleType === 'multiday' || n.endDate > n.startDate) {
         if (dateStr === n.startDate) {
           return `${n.startTime ? n.startTime + ' ' : '▶'}${n.title}`;
@@ -1659,6 +1986,110 @@
       return { url: u, label: '🔗 スポット・公式ページを開く ↗' };
     }
 
+    const DEFAULT_COUPLE_EVENTS = [
+      {
+        id: 'ev_default_first_msg',
+        title: '💬 初めてメッセージした記念日',
+        date: '2026-11-05',
+        startDate: '2026-11-05',
+        endDate: '2026-11-05',
+        scheduleType: 'allday',
+        startTime: '',
+        endTime: '',
+        time: '',
+        members: 'both',
+        repeatYearly: true,
+        showCountdown: false,
+        url: '',
+        color: '#fbcfe8',
+        memo: '2026年11月5日 初めてのメッセージ'
+      },
+      {
+        id: 'ev_default_first_meet',
+        title: '✨ 初めて会った記念日',
+        date: '2026-11-15',
+        startDate: '2026-11-15',
+        endDate: '2026-11-15',
+        scheduleType: 'allday',
+        startTime: '',
+        endTime: '',
+        time: '',
+        members: 'both',
+        repeatYearly: true,
+        showCountdown: false,
+        url: '',
+        color: '#fbcfe8',
+        memo: '2026年11月15日 初対面'
+      },
+      {
+        id: 'ev_default_couple_anniv',
+        title: '💕 付き合った記念日',
+        date: '2026-11-29',
+        startDate: '2026-11-29',
+        endDate: '2026-11-29',
+        scheduleType: 'allday',
+        startTime: '',
+        endTime: '',
+        time: '',
+        members: 'both',
+        repeatYearly: true,
+        showCountdown: true,
+        url: '',
+        color: '#fbcfe8',
+        memo: '2026年11月29日 彼氏彼女になった記念日'
+      },
+      {
+        id: 'ev_default_bday_mikio',
+        title: '🎂 🐿️誕生日',
+        date: '1994-07-01',
+        startDate: '1994-07-01',
+        endDate: '1994-07-01',
+        scheduleType: 'allday',
+        startTime: '',
+        endTime: '',
+        time: '',
+        members: 'mikio',
+        repeatYearly: true,
+        showCountdown: true,
+        url: '',
+        color: '#fbcfe8',
+        memo: '1994年7月1日生まれ'
+      },
+      {
+        id: 'ev_default_bday_ruka',
+        title: '🎂 🐬誕生日',
+        date: '2000-03-17',
+        startDate: '2000-03-17',
+        endDate: '2000-03-17',
+        scheduleType: 'allday',
+        startTime: '',
+        endTime: '',
+        time: '',
+        members: 'ruka',
+        repeatYearly: true,
+        showCountdown: true,
+        url: '',
+        color: '#fbcfe8',
+        memo: '2000年3月17日生まれ'
+      }
+    ];
+
+    function ensureDefaultCoupleEvents() {
+      if (!Array.isArray(appState.events)) appState.events = [];
+      let added = false;
+      DEFAULT_COUPLE_EVENTS.forEach(defEv => {
+        const exists = appState.events.some(ev =>
+          ev.id === defEv.id ||
+          (ev.startDate === defEv.startDate && ev.title === defEv.title)
+        );
+        if (!exists) {
+          appState.events.push({ ...defEv });
+          added = true;
+        }
+      });
+      return added;
+    }
+
     function initApp() {
       const params = new URLSearchParams(window.location.search);
       const fbParam = params.get('fb');
@@ -1680,7 +2111,12 @@
           appState = { ...appState, ...parsed };
           appState.colorRules = normalizeRules(appState.colorRules);
           appState.events = (appState.events || []).map(normalizeEvent);
+          if (ensureDefaultCoupleEvents()) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          }
         } catch (e) {}
+      } else {
+        ensureDefaultCoupleEvents();
       }
 
       const savedFb = localStorage.getItem(FB_CFG_KEY);
@@ -1766,9 +2202,13 @@
             appState = { ...appState, ...doc.data() };
             appState.colorRules = normalizeRules(appState.colorRules);
             appState.events = (appState.events || []).map(normalizeEvent);
+            const seeded = ensureDefaultCoupleEvents();
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             renderAll();
             isApplyingRemote = false;
+            if (seeded) {
+              persistState();
+            }
           } else {
             persistState();
           }
@@ -1813,6 +2253,26 @@
       return /記念日|誕生日|旅行|ディズニー|デート|アニバーサリー/.test(t);
     }
 
+    function getNextYearlyDate(startDateStr, todayMidnight) {
+      const [sy, sm, sd] = startDateStr.split('-').map(Number);
+      const now = new Date(todayMidnight);
+      const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+      let candYear = Math.max(sy, now.getFullYear());
+      let candDay = (sm === 2 && sd === 29 && !isLeap(candYear)) ? 28 : sd;
+      let candTime = new Date(candYear, sm - 1, candDay).getTime();
+      if (candTime < todayMidnight) {
+        candYear += 1;
+        candDay = (sm === 2 && sd === 29 && !isLeap(candYear)) ? 28 : sd;
+        candTime = new Date(candYear, sm - 1, candDay).getTime();
+      }
+      const nextStr = `${candYear}-${String(sm).padStart(2, '0')}-${String(candDay).padStart(2, '0')}`;
+      return {
+        nextDateStr: nextStr,
+        nextMidnight: candTime,
+        yearsElapsed: candYear - sy
+      };
+    }
+
     function renderCountdowns() {
       const bar = document.getElementById('countdownBar');
       const now = new Date();
@@ -1823,13 +2283,24 @@
         .map(normalizeEvent)
         .filter(ev => ev.startDate && isCountdownTarget(ev))
         .map(ev => {
+          if (ev.repeatYearly) {
+            const nxt = getNextYearlyDate(ev.startDate, todayMidnight);
+            const diffDays = Math.round((nxt.nextMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
+            return {
+              ...ev,
+              targetDate: nxt.nextDateStr,
+              diffDays,
+              isOngoing: diffDays === 0,
+              yearsElapsed: nxt.yearsElapsed
+            };
+          }
           const [sy, sm, sd] = ev.startDate.split('-').map(Number);
           const [ey, em, ed] = ev.endDate.split('-').map(Number);
           const startMidnight = new Date(sy, sm - 1, sd).getTime();
           const endMidnight = new Date(ey, em - 1, ed).getTime();
           const diffDays = Math.round((startMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
           const isOngoing = todayMidnight >= startMidnight && todayMidnight <= endMidnight;
-          return { ...ev, diffDays, isOngoing };
+          return { ...ev, targetDate: ev.startDate, diffDays, isOngoing, yearsElapsed: 0 };
         })
         .filter(ev => ev.diffDays >= 0 || ev.isOngoing)
         .sort((a, b) => (a.isOngoing ? 0 : a.diffDays) - (b.isOngoing ? 0 : b.diffDays))
@@ -1844,18 +2315,19 @@
       bar.classList.add('show');
       bar.innerHTML = upcoming.map(ev => {
         const isToday = ev.diffDays === 0 || ev.isOngoing;
-        const badgeText = ev.isOngoing && ev.endDate > ev.startDate
+        const badgeText = ev.isOngoing && !ev.repeatYearly && ev.endDate > ev.startDate
           ? '🎉 開催中！'
           : (isToday ? '🎉 当日！' : `あと ${ev.diffDays} 日`);
         const icon = ev.members === 'both' ? '🐿️＆🐬' : ev.members === 'ruka' ? '🐬' : '🐿️';
-        const dateLabel = ev.endDate > ev.startDate
+        const yrSuffix = ev.repeatYearly && ev.yearsElapsed > 0 ? `（${ev.yearsElapsed}周年）` : '';
+        const dateLabel = !ev.repeatYearly && ev.endDate > ev.startDate
           ? `${formatShortDate(ev.startDate)}〜${formatShortDate(ev.endDate)}`
-          : ev.startDate;
-        const jumpTarget = ev.isOngoing ? todayStr : ev.startDate;
+          : ev.targetDate;
+        const jumpTarget = ev.isOngoing ? todayStr : ev.targetDate;
         return `
           <div class="countdown-pill ${isToday ? 'today-event' : ''}" onclick="jumpToCalendarDate('${jumpTarget}')">
             <div style="min-width:0;">
-              <div style="font-size:0.68rem; font-weight:800; color:#be123c;">⏳ ${escapeHtml(dateLabel)}</div>
+              <div style="font-size:0.68rem; font-weight:800; color:#be123c;">⏳ ${escapeHtml(dateLabel)}${yrSuffix}</div>
               <div style="font-size:0.84rem; font-weight:800; color:#1e293b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${icon} ${escapeHtml(ev.title)}</div>
             </div>
             <span class="cd-days">${badgeText}</span>
@@ -2470,8 +2942,50 @@
           eEl.value = addDaysStr(sVal, 1);
         }
         hintEl.textContent = '開始日〜終了日の全日程に予定が表示されます（時間入力は任意）';
+        if (document.getElementById('eRepeatYearly').checked) {
+          document.getElementById('eRepeatYearly').checked = false;
+        }
       }
+      updateYearlyHint();
       applyAutoColorRule();
+    }
+
+    function applyAnniversaryPreset(label) {
+      document.getElementById('eTitle').value = label;
+      document.getElementById('eMembers').value = 'both';
+      document.getElementById('eRepeatYearly').checked = true;
+      document.getElementById('eCountdown').checked = true;
+      if (currentScheduleMode === 'multiday') {
+        setScheduleMode('allday');
+      } else if (currentScheduleMode === 'timed' && !document.getElementById('eStartTime').value) {
+        setScheduleMode('allday');
+      }
+      updateYearlyHint();
+      applyAutoColorRule();
+    }
+
+    function onYearlyToggle() {
+      const checked = document.getElementById('eRepeatYearly').checked;
+      if (checked) {
+        if (currentScheduleMode === 'multiday') {
+          setScheduleMode('allday');
+          document.getElementById('eRepeatYearly').checked = true;
+        }
+        document.getElementById('eCountdown').checked = true;
+      }
+      updateYearlyHint();
+    }
+
+    function updateYearlyHint() {
+      const checked = document.getElementById('eRepeatYearly').checked;
+      const labelEl = document.getElementById('yearlyCountLabel');
+      const dStr = document.getElementById('eDate').value;
+      if (!checked || !dStr) {
+        labelEl.textContent = '';
+        return;
+      }
+      const [y, m, d] = dStr.split('-').map(Number);
+      labelEl.textContent = `毎年 ${m}/${d}（${y}年〜）`;
     }
 
     function onStartDateChange() {
@@ -2483,6 +2997,7 @@
           endEl.value = val;
         }
       }
+      updateYearlyHint();
       applyAutoColorRule();
     }
 
@@ -2522,7 +3037,10 @@
     function renderCalendar() {
       document.getElementById('calMonthTitle').textContent = `${calYear}年 ${calMonth + 1}月`;
       const grid = document.getElementById('calGrid');
-      let html = DOW_NAMES.map(d => `<div class="cal-dow">${d}</div>`).join('');
+      let html = DOW_NAMES.map((d, idx) => {
+        const cls = idx === 0 ? 'sun' : idx === 6 ? 'sat' : '';
+        return `<div class="cal-dow ${cls}">${d}</div>`;
+      }).join('');
 
       const firstDay = new Date(calYear, calMonth, 1).getDay();
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
@@ -2533,14 +3051,24 @@
       }
       for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const rawDayEvents = appState.events.filter(ev => isEventOnDate(ev, dateStr));
-        const dayEvents = sortEventsForDay(rawDayEvents, dateStr);
+        const dow = new Date(calYear, calMonth, d).getDay();
+        const holidayName = getJapaneseHolidayName(dateStr);
+        const rawUserEvents = appState.events.filter(ev => isEventOnDate(ev, dateStr));
+        const builtInEvents = getBuiltInSeasonalEventsForDate(dateStr, rawUserEvents);
+        const dayEvents = sortEventsForDay([...rawUserEvents, ...builtInEvents], dateStr);
+
         const isToday = dateStr === todayStr;
         const isSelected = dateStr === selectedDateStr;
+        const numCls = (dow === 0 || holidayName) ? 'sun' : (dow === 6 ? 'sat' : '');
+        const cellBgCls = (dow === 0 || holidayName) ? 'is-holiday' : (dow === 6 ? 'is-sat' : '');
+
         html += `
-          <div class="cal-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected-day' : ''}" onclick="selectCalendarDay('${dateStr}')">
-            <div class="cal-day-num">${d}</div>
-            ${dayEvents.slice(0, 3).map(ev => `<div class="cal-event-pill" style="background:${ev.color || '#fef08a'};">${escapeHtml(getCalendarCellLabel(ev, dateStr))}</div>`).join('')}
+          <div class="cal-cell ${cellBgCls} ${isToday ? 'today' : ''} ${isSelected ? 'selected-day' : ''}" onclick="selectCalendarDay('${dateStr}')">
+            <div class="cal-day-row">
+              <span class="cal-day-num ${numCls}">${d}</span>
+              ${holidayName ? `<span class="cal-holiday-name" title="${escapeHtml(holidayName)}">${escapeHtml(holidayName)}</span>` : ''}
+            </div>
+            ${dayEvents.slice(0, 3).map(ev => `<div class="cal-event-pill ${ev.isBuiltInSeasonal ? 'built-in-event' : ''}" style="background:${ev.color || '#fef08a'};">${escapeHtml(getCalendarCellLabel(ev, dateStr))}</div>`).join('')}
             ${dayEvents.length > 3 ? `<div style="font-size:0.6rem; color:var(--muted); font-weight:700;">+${dayEvents.length - 3}件</div>` : ''}
           </div>
         `;
@@ -2556,24 +3084,54 @@
 
     function renderSelectedDayEvents() {
       const box = document.getElementById('selectedDayEvents');
-      const rawList = appState.events.filter(ev => isEventOnDate(ev, selectedDateStr));
-      const list = sortEventsForDay(rawList, selectedDateStr);
+      const holidayName = getJapaneseHolidayName(selectedDateStr);
+      const [sy, sm, sd] = selectedDateStr.split('-').map(Number);
+      const dow = new Date(sy, sm - 1, sd).getDay();
+      const dowLabel = DOW_NAMES[dow];
+      const dateColor = (dow === 0 || holidayName) ? '#e11d48' : (dow === 6 ? '#2563eb' : 'inherit');
+
+      const rawUserList = appState.events.filter(ev => isEventOnDate(ev, selectedDateStr));
+      const builtInList = getBuiltInSeasonalEventsForDate(selectedDateStr, rawUserList);
+      const list = sortEventsForDay([...rawUserList, ...builtInList], selectedDateStr);
 
       box.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <strong>📌 ${selectedDateStr} の予定（${list.length}件）</strong>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong style="color:${dateColor};">📌 ${selectedDateStr}（${dowLabel}）の予定（${list.length}件）</strong>
+            ${holidayName ? `<span class="tag" style="background:#fff1f2; color:#e11d48; border-color:#fecdd3;">🎌 ${escapeHtml(holidayName)}</span>` : ''}
+          </div>
           <button type="button" class="btn btn-sm btn-secondary" onclick="openEventModal(null, { date: '${selectedDateStr}' })">＋ この日に追加</button>
         </div>
         ${list.length === 0 ? `<div class="empty-state" style="padding:18px;">この日の予定はありません</div>` : list.map(ev => {
           const linkInfo = getLinkBadgeInfo(ev.url);
           const schedBadge = getEventScheduleBadge(ev, selectedDateStr);
+          if (ev.isBuiltInSeasonal) {
+            return `
+              <div class="wish-card" style="border-left: 6px solid ${ev.color || '#fbcfe8'};">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+                  <strong style="font-size:0.96rem;">${escapeHtml(ev.title)}</strong>
+                  <span class="yearly-badge">🔁 毎年恒例イベント</span>
+                </div>
+                <div style="margin-top:8px;">
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="openEventModal(null, { title: '${escapeHtml(ev.title)}', date: '${selectedDateStr}', repeatYearly: true })">📅 今年の予定・ディナー等を登録</button>
+                </div>
+              </div>
+            `;
+          }
           return `
             <div class="wish-card" style="border-left: 6px solid ${ev.color || '#fef08a'};">
               <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
                 <strong style="font-size:0.96rem;">${ev.members === 'both' ? '🐿️＆🐬' : ev.members === 'ruka' ? '🐬' : '🐿️'} ${escapeHtml(ev.title)}</strong>
                 <span class="time-badge ${schedBadge.cls}">${escapeHtml(schedBadge.text)}</span>
               </div>
-              ${isCountdownTarget(ev) ? `<div style="margin-top:6px;"><span class="tag" style="background:#fff1f2; color:#be123c; border-color:#fecdd3;">⏳ カウントダウン対象</span></div>` : ''}
+              <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;">
+                ${ev.repeatYearly ? (() => {
+                  const yInfo = getYearlyOccurrenceInfo(ev, selectedDateStr);
+                  const yrText = yInfo && yInfo.yearsElapsed > 0 ? `🔁 毎年（${yInfo.yearsElapsed}年目・初回 ${yInfo.baseYear}年）` : `🔁 毎年繰り返し（初回 ${ev.startDate.slice(0,4)}年）`;
+                  return `<span class="yearly-badge">${yrText}</span>`;
+                })() : ''}
+                ${isCountdownTarget(ev) ? `<span class="tag" style="background:#fff1f2; color:#be123c; border-color:#fecdd3;">⏳ カウントダウン対象</span>` : ''}
+              </div>
               ${linkInfo ? `<div style="margin-top:8px;"><a href="${escapeHtml(linkInfo.url)}" target="_blank" rel="noopener noreferrer" class="spot-link-btn" style="margin-bottom:0;">${linkInfo.label}</a></div>` : ''}
               ${ev.memo ? `<div class="wish-memo" style="margin-top:6px; margin-bottom:6px;">${escapeHtml(ev.memo)}</div>` : ''}
               <div style="margin-top:8px;">
@@ -2681,6 +3239,7 @@
         document.getElementById('eStartTime').value = ev.startTime || '';
         document.getElementById('eEndTime').value = ev.endTime || '';
         document.getElementById('eMembers').value = ev.members || 'both';
+        document.getElementById('eRepeatYearly').checked = !!ev.repeatYearly;
         document.getElementById('eCountdown').checked = isCountdownTarget(ev);
         document.getElementById('eUrl').value = ev.url || '';
         document.getElementById('eMemo').value = ev.memo || '';
@@ -2699,6 +3258,7 @@
         document.getElementById('eStartTime').value = '';
         document.getElementById('eEndTime').value = '';
         document.getElementById('eMembers').value = preset.members || 'both';
+        document.getElementById('eRepeatYearly').checked = !!preset.repeatYearly;
         document.getElementById('eCountdown').checked = !!(preset.linkedWishId || /記念日|誕生日|旅行|ディズニー|アニバーサリー/.test(preset.title || ''));
         document.getElementById('eUrl').value = preset.url || '';
         document.getElementById('eMemo').value = preset.memo || '';
@@ -2752,6 +3312,8 @@
         }
       }
 
+      const repeatYearly = scheduleType !== 'multiday' && document.getElementById('eRepeatYearly').checked;
+
       const evData = {
         title,
         date: startDate,
@@ -2762,6 +3324,7 @@
         endTime,
         time: formatTimeRange(startTime, endTime),
         members: document.getElementById('eMembers').value,
+        repeatYearly,
         showCountdown: document.getElementById('eCountdown').checked,
         url: document.getElementById('eUrl').value.trim(),
         color: selectedEventColor,
