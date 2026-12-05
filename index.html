@@ -483,11 +483,16 @@
       color: var(--muted);
       padding: 4px 0;
     }
+    .cal-grid {
+      width: 100%;
+    }
     .cal-cell {
+      min-width: 0;
+      overflow: hidden;
       min-height: 70px;
       border: 1px solid #f1f5f9;
       border-radius: 10px;
-      padding: 4px;
+      padding: 4px 2px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
@@ -511,9 +516,12 @@
       font-weight: 800;
     }
     .cal-event-pill {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
       font-size: 0.63rem;
       font-weight: 700;
-      padding: 2px 4px;
+      padding: 2px 3px;
       border-radius: 5px;
       color: #1e293b;
       overflow: hidden;
